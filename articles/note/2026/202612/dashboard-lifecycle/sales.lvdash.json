@@ -1,0 +1,85 @@
+{
+  "datasets": [
+    {
+      "name": "sales",
+      "displayName": "Sales",
+      "queryLines": [
+        "WITH sales_lines AS (\n",
+        "    SELECT *, CAST(date_trunc('MONTH', sale_date) AS DATE) AS month_start,\n",
+        "        concat(store, '_', date_format(sale_date, 'yyyyMM')) AS store_month_key\n",
+        "    FROM (\n",
+        "        SELECT line_id, order_id, sale_date, store, product,\n",
+        "            CAST(sales AS DECIMAL(12,2)) AS sales, CAST(cost AS DECIMAL(12,2)) AS cost\n",
+        "        FROM VALUES\n",
+        "        (1, 'O01', DATE'2026-01-10', 'E', 'A', 400, 320),\n",
+        "        (2, 'O01', DATE'2026-01-10', 'E', 'B', 200, 100),\n",
+        "        (3, 'O02', DATE'2026-01-12', 'W', 'A', 200, 150),\n",
+        "        (4, 'O03', DATE'2026-01-31', 'W', 'B', 200, 120),\n",
+        "        (5, 'O04', DATE'2026-02-01', 'E', 'A', 200, 180),\n",
+        "        (6, 'O05', DATE'2026-02-10', 'E', 'B', 150, 75),\n",
+        "        (7, 'O06', DATE'2026-02-28', 'W', 'A', 250, 200),\n",
+        "        (8, 'O06', DATE'2026-02-28', 'W', 'B', 200, 120)\n",
+        "        AS s(line_id,order_id,sale_date,store,product,sales,cost)\n",
+        "    )\n",
+        "), monthly_budget AS (\n",
+        "    SELECT month_start, store, CAST(budget AS DECIMAL(12,2)) AS budget,\n",
+        "        concat(store, '_', date_format(month_start, 'yyyyMM')) AS store_month_key\n",
+        "    FROM VALUES\n",
+        "        (DATE'2026-01-01', 'E', 550),\n",
+        "        (DATE'2026-01-01', 'W', 450),\n",
+        "        (DATE'2026-02-01', 'E', 500),\n",
+        "        (DATE'2026-02-01', 'W', 400)\n",
+        "    AS b(month_start, store, budget)\n",
+        "), dim_store_month AS (\n",
+        "    SELECT DISTINCT month_start, store, store_month_key FROM monthly_budget\n",
+        ")\n",
+        "SELECT sales FROM sales_lines\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "sales_kpi",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales",
+                  "fields": [
+                    {
+                      "name": "sales_total",
+                      "expression": "SUM(`sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sales_total",
+                  "displayName": "Sales"
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}
