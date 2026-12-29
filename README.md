@@ -1,5 +1,13 @@
 # manabian.AI 記事一覧
 
+## [Databricks SDP から Iceberg に追記できる？ PREVIEW で試した5種類の書き込み](articles/note/2026/202612/databricks-sdp-iceberg/)
+
+[![Databricks SDP から Iceberg に追記](articles/note/2026/202612/databricks-sdp-iceberg/images/cover.png)](articles/note/2026/202612/databricks-sdp-iceberg/)
+
+2行の入力に1行だけ追加し、続けて入力を変えずに再実行しました。Iceberg のスナップショットから追記を確認し、AUTO CDC と2種類の置換フローで返ったエラーも紹介します。
+
+[記事を読む](articles/note/2026/202612/databricks-sdp-iceberg/) · [note用HTMLをダウンロード](https://github.com/manabian-/public-manabian-ai-articles/raw/refs/heads/main/articles/note/2026/202612/databricks-sdp-iceberg/databricks-sdp-iceberg.html) · [見出し画像](articles/note/2026/202612/databricks-sdp-iceberg/images/cover.png) · [本文の図表](articles/note/2026/202612/databricks-sdp-iceberg/images/)
+
 ## [全体の売上は15万円減、関東のWebは35万円減。Databricks SQLのai_top_driversで内訳を探る](articles/note/2026/202612/ai-top-drivers/)
 
 [![全体は15万円減、関東Webは35万円減](articles/note/2026/202612/ai-top-drivers/images/cover.png)](articles/note/2026/202612/ai-top-drivers/)

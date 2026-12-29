@@ -1,0 +1,131 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Databricks SDP から Iceberg に追記できる？ PREVIEW で試した5種類の書き込み</title>
+<style>
+body{max-width:790px;padding:0 5% 6em;margin:auto;font:17px/1.9 system-ui;color:#15314a}
+header{position:sticky;top:0;padding:14px 0;background:white;border-bottom:1px solid #cededa}
+button{cursor:pointer;padding:10px 14px;border:0;border-radius:6px;background:#08685e;color:white;font:bold 15px system-ui}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.5}h2{font-size:23px;line-height:1.6;margin-top:2em;border-left:4px solid #137c73;padding-left:14px}
+img{width:100%;height:auto}pre{white-space:pre;overflow:auto;padding:18px;background:#102a40;color:#eefafa;border-radius:8px;font-size:14px}
+article p:first-child,small{font-size:14px;color:#516878}a{color:#056b64}p{overflow-wrap:anywhere}
+table{border-collapse:collapse}th,td{border:1px solid #bed2d6;padding:6px}figure{margin:1em 0}figcaption{color:#516878}</style>
+<header><button onclick="copyPart(document.querySelector('h1'))">タイトルをコピー</button>
+<button onclick="copyPart(article)">図表付きで本文をコピー</button>
+<small role="status"></small></header><h1>Databricks SDP から Iceberg に追記できる？ PREVIEW で試した5種類の書き込み</h1>
+<article><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
+<p>Databricks の Lakeflow Spark Declarative Pipelines（SDP）から、Unity Catalog のマネージド Iceberg テーブルに追記するには、必ず <code>@dp.append_flow</code> を書く必要があるのでしょうか。</p>
+<p>今回の検証環境では、<strong><code>PREVIEW</code> チャネルであれば、<code>@dp.append_flow</code> を書かなくても追記できました。</strong> <code>@dp.table</code> に <code>format=&quot;iceberg&quot;</code> を指定し、<code>spark.readStream</code> で読み込んだデータを返す方法です。<code>CURRENT</code> では、どちらの書き方もテーブルの作成段階で止まりました。</p>
+<p>既存の行を更新したい場合はどうでしょうか。追記の2通りに加えて、AUTO CDC、REPLACE USING、REPLACE WHERE も試しました。</p>
+<figure><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/5e76339c7f664756774696db8f188e8c38b1842b/articles/note/2026/202612/databricks-sdp-iceberg/images/01-flows.png" alt="PREVIEW で明示・暗黙の追記は成功。AUTO CDC、REPLACE USING、REPLACE WHERE は失敗。" /><figcaption>図1　マネージド Iceberg テーブルへの書き込み結果</figcaption></figure>
+<p>この5種類のうち、成功したのは<strong>ストリーミング入力を追記する2通り</strong>でした。</p>
+<h2>最初に確認したのはパイプラインのチャネル</h2>
+<p>検証環境は AWS 上の Databricks Free Edition、Serverless SDP、Unity Catalog です。2026年12月29日（日本時間）に、パイプラインのリリースチャネルを変えて試しました。</p>
+<p>Pipelines API でパイプラインを作成する際、<code>channel</code> に <code>CURRENT</code> または <code>PREVIEW</code> を指定しました。<code>CURRENT</code> では追記の2通りを別々のパイプラインで試し、どちらも次のエラーを受け取りました。</p>
+<p><code>MANAGED_ICEBERG_TABLE_NOT_SUPPORTED.CREATION_NOT_ENABLED</code></p>
+<p>このエラーが示すのは、そのパイプラインでマネージド Iceberg テーブルの作成が有効になっていないことです。書き込み方法の違いを調べるため、以降は作成に成功した <code>PREVIEW</code> で比較しました。</p>
+<h2>同じ入力を2通りの書き方で追記する</h2>
+<p>パイプラインの既定のカタログとスキーマに、入力用の Delta テーブル <code>sample_data</code> を用意します。入力用の SQL はパイプラインの外で実行します。以下の CREATE TABLE と INSERT は、実行時に <code>spark.sql</code> に渡した SQL からカタログ名とスキーマ名を省き、改行を整えたものです。掲載用の SQL は再実行していません。</p>
+<pre><code>CREATE TABLE sample_data USING DELTA AS
+SELECT * FROM VALUES
+    (1, &#x27;A&#x27;, 1),
+    (2, &#x27;B&#x27;, 2)
+AS t(id, val, seq);</code></pre>
+<p>次の Python コードを1つのパイプラインに登録し、初回の更新を実行しました。出力先を2つに分けているので、両方の結果を独立に確認できます。</p>
+<pre><code>from pyspark import pipelines as dp
+
+dp.create_streaming_table(name=&quot;explicit_append&quot;, format=&quot;iceberg&quot;)
+
+
+@dp.append_flow(target=&quot;explicit_append&quot;)
+def append_orders():
+    return spark.readStream.table(&quot;sample_data&quot;)
+
+
+@dp.table(name=&quot;implicit_append&quot;, format=&quot;iceberg&quot;)
+def implicit_append():
+    return spark.readStream.table(&quot;sample_data&quot;)</code></pre>
+<p>前半では、出力テーブルを先に作り、そこに書き込むフローを <code>@dp.append_flow</code> で定義しています。後半では、<code>@dp.table</code> がストリーミング DataFrame を返すことで、暗黙の追記フローが作られます。</p>
+<p>初回の更新が終わったら、入力テーブルに次の1行を一度だけ追加します。</p>
+<pre><code>INSERT INTO sample_data VALUES (3, &#x27;C&#x27;, 3);</code></pre>
+<p>同じパイプラインで <code>full_refresh=false</code> の通常更新を実行します。さらに、入力に手を加えずもう一度更新します。各回の完了直後に、両方の出力テーブルのスナップショットを記録しました。</p>
+<h2>2行、3行、3行。何を見れば追記と分かるか</h2>
+<p>合計が3行になっただけでは、全件を書き直した場合と区別できません。そこで、Iceberg REST Catalog からテーブルのメタデータを取得し、前のスナップショットとのつながりと追加行数を調べました。</p>
+<figure><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/5e76339c7f664756774696db8f188e8c38b1842b/articles/note/2026/202612/databricks-sdp-iceberg/images/02-snapshots.png" alt="初回は2行、1行追加後は3行。入力を変えずに再実行すると、3行のままでスナップショット ID も変化なし。" /><figcaption>図2　各テーブルの行数とスナップショットの変化</figcaption></figure>
+<p>2回目は操作が <code>append</code>、追加が1行で、親 ID はそれぞれの初回のスナップショット ID と一致しました。3回目には新しいスナップショットが作られませんでした。</p>
+<p>最後に SQL で全行を読むと、どちらの出力にも (1, A, 1)、(2, B, 2)、(3, C, 3) が1行ずつ残っていました。</p>
+<h3>スナップショットの確認方法</h3>
+<p>Databricks ワークスペースの次のパスに、認証済みの GET リクエストを送ります。波括弧の部分は対象のカタログ名、スキーマ名、テーブル名に置き換えます。</p>
+<pre><code>/api/2.1/unity-catalog/iceberg-rest/v1/catalogs/{catalog}/namespaces/{schema}/tables/{table}</code></pre>
+<p>応答の <code>metadata.snapshots</code> から、<code>snapshot-id</code> が <code>metadata.current-snapshot-id</code> と一致する要素を選びます。新しいスナップショットができたら、<code>parent-snapshot-id</code> を前回の ID と比較します。操作は <code>summary.operation</code>、追加行数は <code>summary.added-records</code>、合計行数は <code>summary.total-records</code> で確認できます。</p>
+<p><strong>3回目に表示される <code>added-records</code> は 1 のままです。</strong> これは2回目に追加した1行の記録です。同じスナップショットを二度数えないよう、まず ID が変わったかを確認します。</p>
+<p>実行ログのランタイムイメージは、<code>CURRENT</code> の作成テストと <code>PREVIEW</code> の初回更新が 19.18.4、<code>PREVIEW</code> の2回目と3回目が 19.19.8 でした。バージョンを固定した比較ではありません。</p>
+<h2>Iceberg なのに API では DELTA と表示された</h2>
+<p>Unity Catalog の Tables API で <code>data_source_format</code> を見ると、どちらの出力も <code>DELTA</code> でした。一方、同じ応答の <code>securable_kind</code> は <code>TABLE_DELTA_ICEBERG_MANAGED</code> です。そこで SQL と Iceberg REST Catalog でも形式を確認しました。</p>
+<figure><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/5e76339c7f664756774696db8f188e8c38b1842b/articles/note/2026/202612/databricks-sdp-iceberg/images/03-format.png" alt="Tables API は DELTA、SQL は ICEBERG、Iceberg REST Catalog のフォーマットバージョンは3。" /><figcaption>図3　同じ出力テーブルを3つの方法で確認した結果</figcaption></figure>
+<p>SQL の <code>information_schema.tables</code> では、どちらも <code>table_type</code> が <code>MANAGED</code>、<code>data_source_format</code> が <code>ICEBERG</code> でした。Iceberg REST Catalog からは v3 のスナップショットを取得できました。</p>
+<h2>追記以外の3種類で返されたエラー</h2>
+<p>Databricks の公式資料では、マネージド Iceberg テーブルで次の3種類のフローはサポートされていません。<code>PREVIEW</code> でそれぞれ独立したパイプラインを作り、初期の2行を入力にして試しました。</p>
+<h3>AUTO CDC で変更を適用する</h3>
+<pre><code>from pyspark import pipelines as dp
+
+dp.create_streaming_table(name=&quot;cdc_result&quot;, format=&quot;iceberg&quot;)
+dp.create_auto_cdc_flow(
+    target=&quot;cdc_result&quot;,
+    source=&quot;sample_data&quot;,
+    keys=[&quot;id&quot;],
+    sequence_by=&quot;seq&quot;,
+    stored_as_scd_type=1,
+)</code></pre>
+<p>AUTO CDC は <code>id</code> をキーにして <code>seq</code> の順に変更を適用する SCD Type 1 で試しました。エラーは <code>MANAGED_ICEBERG_TABLE_NOT_SUPPORTED.AUTO_CDC_FLOW</code> でした。</p>
+<h3>REPLACE USING でキーに対応する行を置き換える</h3>
+<pre><code>CREATE STREAMING TABLE keyed_result
+USING ICEBERG
+FLOW REPLACE USING (id) SEQUENCE BY seq BY NAME
+    SELECT id, val, seq FROM STREAM(sample_data);</code></pre>
+<p>REPLACE USING も <code>id</code> をキーに <code>seq</code> で順序を指定しました。こちらは <code>MANAGED_ICEBERG_TABLE_NOT_SUPPORTED.REPLACE_USING_FLOW</code> で失敗しました。いずれもエラーに対象のフロー名が明示されています。</p>
+<h3>REPLACE WHERE は既定形式と比較した</h3>
+<pre><code>from pyspark import pipelines as dp
+
+
+@dp.table(name=&quot;predicate_result&quot;, format=&quot;iceberg&quot;, replace_where=&quot;id &gt;= 1&quot;)
+def predicate_result():
+    return spark.read.table(&quot;sample_data&quot;)</code></pre>
+<p>REPLACE WHERE だけは、<code>UNSUPPORTED_FEATURE.REPLACE_WHERE_ON_MANAGED_TABLE</code> というエラーでした。メッセージは「この操作はストリーミングテーブルでのみ使える」という内容です。</p>
+<p>このメッセージだけでは、バッチ読み込みや条件式にも問題があるのか判断できません。そこで、出力名を変更し、<code>format=&quot;iceberg&quot;</code> を外した次のコードで比較しました。</p>
+<pre><code>from pyspark import pipelines as dp
+
+
+@dp.table(name=&quot;predicate_delta&quot;, replace_where=&quot;id &gt;= 1&quot;)
+def predicate_delta():
+    return spark.read.table(&quot;sample_data&quot;)</code></pre>
+<p>こちらの出力先は <code>STREAMING_TABLE</code> として登録され、初回の2件を書き込めました。既存行の置き換えまでは試していません。</p>
+<p>バッチ読み込みと条件式は両方とも同じです。エラーの説明と比較結果を合わせると、Iceberg 指定時の出力先が REPLACE WHERE の要求するストリーミングテーブルとして扱われなかったことが、失敗の原因と考えられます。</p>
+<h2>実装を選ぶときの判断基準</h2>
+<p>1つのストリーミング入力をそのまま追記する場合、今回の例では <code>@dp.table</code> だけで足りました。出力先と書き込み処理を分けて定義するなら、<code>dp.create_streaming_table()</code> と <code>@dp.append_flow</code> を組み合わせられます。</p>
+<p>更新や置換が必要な場合は、使いたいフローが出力先のテーブル種別に対応しているかを先に確認してください。今回、失敗を確認した範囲は上記の3種類です。マテリアライズドビューや、スナップショットから変更を取り込む AUTO CDC は検証対象に含めていません。</p>
+<h2>参考資料</h2>
+<p><a href="https://docs.databricks.com/aws/en/ldp/managed-iceberg">Databricks on AWS「Create managed Iceberg datasets」</a></p>
+<p><a href="https://docs.databricks.com/aws/en/ldp/flows-replace-where">Databricks on AWS「Batch processing with REPLACE WHERE flows」</a></p>
+<p><a href="https://docs.databricks.com/aws/en/ldp/flows-replace-using">Databricks on AWS「REPLACE USING flows」</a></p></article>
+<script>
+const article=document.querySelector('article'), statusLine=document.querySelector('[role=status]');
+const markup=article.innerHTML;
+const plain=Array.from(article.children,e=>e.querySelector('img')?.alt||e.innerText).join('\n\n');
+async function copyPart(node){
+ try{
+ if(node===article){
+ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([markup],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);
+ }else await navigator.clipboard.writeText(node.textContent);
+ statusLine.textContent=' コピーしました';
+ }catch{
+ const sel=getSelection(),r=document.createRange();
+ const btns=article.querySelectorAll('button');
+ btns.forEach(b=>b.hidden=true);
+ r.selectNodeContents(node);sel.removeAllRanges();sel.addRange(r);
+ statusLine.textContent=' 選択範囲をコピーしてください';
+ document.addEventListener('selectionchange',function restore(){if(sel.isCollapsed){btns.forEach(b=>b.hidden=false);document.removeEventListener('selectionchange',restore)}});
+ }
+}
+for(const pre of article.querySelectorAll('pre')){
+ const btn=document.createElement('button');btn.textContent='コードをコピー';btn.onclick=()=>copyPart(pre);pre.before(btn);
+}
+</script></html>
