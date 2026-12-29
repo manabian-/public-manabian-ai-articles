@@ -1,5 +1,13 @@
 # manabian.AI 記事一覧
 
+## [Databricks SDP からマネージド Delta テーブルへの書き込みを検証。追記、置換、CDC はどこまで使える？](articles/note/2026/202612/sdp-managed-delta/)
+
+[![Databricks SDP からマネージド Delta テーブルへの書き込みを検証](articles/note/2026/202612/sdp-managed-delta/images/cover.png)](articles/note/2026/202612/sdp-managed-delta/)
+
+SDP の SQL で出力先を作り、書き込んだ行とテーブル種別を確認しました。4回の更新で追記とキー指定の置換を比較し、CDC と条件指定の置換が使える書き込み先も調べました。
+
+[記事を読む](articles/note/2026/202612/sdp-managed-delta/) · [note用HTMLをダウンロード](https://github.com/manabian-/public-manabian-ai-articles/raw/refs/heads/main/articles/note/2026/202612/sdp-managed-delta/sdp-managed-delta.html) · [見出し画像](articles/note/2026/202612/sdp-managed-delta/images/cover.png) · [本文の図表](articles/note/2026/202612/sdp-managed-delta/images/)
+
 ## [Databricks Snippet の生成条件を検証してみた（途中報告）｜Free Edition で日本語の指示文から生成を確認](articles/note/2026/202612/databricks-snippet/)
 
 [![Databricks Snippet の生成条件を検証（途中報告）](articles/note/2026/202612/databricks-snippet/images/cover.png)](articles/note/2026/202612/databricks-snippet/)
