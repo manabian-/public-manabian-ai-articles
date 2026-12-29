@@ -1,0 +1,22 @@
+---
+layout: default
+home: true
+title: 記事一覧
+---
+{% comment %}Use the repository's editorial order and summaries. Each entry begins with ## [title](directory/).{% endcomment %}
+{% capture catalog %}{% include_relative README.md %}{% endcapture %}
+{% assign entries = catalog | split: '## [' %}
+<h1>記事一覧</h1>
+<div class="cards">
+{% for entry in entries offset:1 %}
+  {% assign parts = entry | newline_to_br | split: '<br />' %}
+  {% assign heading = parts.first | split: '](' %}
+  {% assign path = heading.last | split: ')' | first | strip %}
+  {% assign summary = parts[4] | strip %}
+  <a class="card" href="{{ path | relative_url | escape }}">
+    <img src="{{ path | append: 'images/cover.png' | relative_url | escape }}" alt="" {% unless forloop.first %}loading="lazy"{% endunless %}>
+    <div><h2>{{ heading.first | escape }}</h2>
+    <p>{{ summary | escape }}</p></div>
+  </a>
+{% endfor %}
+</div>
