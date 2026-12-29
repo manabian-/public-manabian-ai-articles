@@ -17,15 +17,15 @@ article p:first-child,small{font-size:14px;color:#516878}a{color:#056b64}p{overf
 <p>この差がどこから生まれたのか、Databricks SQLの寄与分析関数 <code>ai_top_drivers</code> で追ってみます。</p>
 <h2>同じ週次レポートを、2通りの注文データで作る</h2>
 <p>まず、地域別とチャネル別の売上を見てみます。金額の単位は万円です。</p>
-<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/01-weekly.png" alt="前週と今週の売上。全体は400万円から385万円へ減少" /></p>
+<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/01-weekly.png" alt="前週と今週の売上。全体は400万円から385万円へ減少" /></p>
 <p>関東の減収額は全体と同じ15万円です。一方、チャネル別で最も減ったアプリの減収額は10万円です。この時点では、関東のどのチャネルで売上が減ったかまでは分かりません。</p>
 <p>この集計に合う2通りのデータを、AとBと呼びます。どちらも、関東・関西とアプリ・Webを組み合わせた4組に、毎週100件ずつ注文があります。前週はすべて1注文1万円。今週の注文単価だけを変えました。</p>
 <h2>関東のアプリは、Aでは10万円減、Bでは20万円増</h2>
 <p><code>ai_top_drivers</code> は、比較する2つのグループの間で指標がどれだけ変わったかを、地域などの項目別に集計する関数です。2項目の組み合わせも調べられます。</p>
 <p>実機でAとBを別々に分析すると、それぞれ全体が1行、地域別が2行、チャネル別が2行、地域とチャネルの組み合わせが4行の計9行が返りました。組み合わせの4行を取り出し、前週からの増減額（<code>change</code>）を並べたのが次の表です。</p>
-<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/02-comparison.png" alt="関東のアプリはAで10万円減、Bで20万円増" /></p>
+<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/02-comparison.png" alt="関東のアプリはAで10万円減、Bで20万円増" /></p>
 <p>Aなら、最初に調べるのは関東のアプリでよさそうです。ところがBで同じ判断をすると、売上が伸びているところを調べることになります。</p>
-<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/03-chart.png" alt="Bの売上は減収65万円と増収50万円を合わせて15万円減" /></p>
+<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/03-chart.png" alt="Bの売上は減収65万円と増収50万円を合わせて15万円減" /></p>
 <p>Bで注目したいのは、地域別では横ばいだった関西です。アプリの30万円減をWebの30万円増がちょうど埋めていました。</p>
 <p>4組を合計すると、<strong>65万円の減収と50万円の増収で、差し引き15万円の減収</strong>です。関東の小計や全体の行をここに足すと、同じ注文を重複して数えてしまいます。</p>
 <h2>地域とチャネルを一緒に指定する</h2>
@@ -75,7 +75,7 @@ ORDER BY ABS(change) DESC, contributor</code></pre>
 <p>既定の設定で分析すると、関東とアプリの小計にはそれぞれ9万円減と出ました。ところが、<strong>関東 × アプリの行はありませんでした。</strong></p>
 <p>理由は、結果に含める最小の行数割合を指定する <code>min_support</code> です。既定値は5%。今回の組み合わせは両週の2,000件中20件で、1%しかありません。</p>
 <p>実機では、同じデータでしきい値を0.5%まで下げて再び分析しました。SQLでは <code>aggregation =&gt; &#x27;sum&#x27;</code> の末尾にカンマを付け、次の引数に <code>min_support =&gt; 0.005D</code> を追加します。</p>
-<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/04-support.png" alt="最小構成比を5%から0.5%に下げると関東のアプリの行が追加される" /></p>
+<p><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/04-support.png" alt="最小構成比を5%から0.5%に下げると関東のアプリの行が追加される" /></p>
 <p>追加された1行を見ると、関東のアプリの売上は10万円から1万円に落ちています。<strong>結果に行がないことと、売上に変化がないことは区別が必要です。</strong></p>
 <p>行数が少なくても売上への影響が大きい商品や顧客層を調べるときは、気になる組み合わせがしきい値を満たしているかも確認したいところです。</p>
 <h2>次に何を調べるか</h2>

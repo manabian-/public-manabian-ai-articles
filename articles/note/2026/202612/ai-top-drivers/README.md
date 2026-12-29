@@ -12,7 +12,7 @@ ECサイトの週間売上が400万円から385万円に減りました。地域
 
 まず、地域別とチャネル別の売上を見てみます。金額の単位は万円です。
 
-![前週と今週の売上。全体は400万円から385万円へ減少](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/01-weekly.png)
+![前週と今週の売上。全体は400万円から385万円へ減少](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/01-weekly.png)
 
 関東の減収額は全体と同じ15万円です。一方、チャネル別で最も減ったアプリの減収額は10万円です。この時点では、関東のどのチャネルで売上が減ったかまでは分かりません。
 
@@ -24,11 +24,11 @@ ECサイトの週間売上が400万円から385万円に減りました。地域
 
 実機でAとBを別々に分析すると、それぞれ全体が1行、地域別が2行、チャネル別が2行、地域とチャネルの組み合わせが4行の計9行が返りました。組み合わせの4行を取り出し、前週からの増減額（`change`）を並べたのが次の表です。
 
-![関東のアプリはAで10万円減、Bで20万円増](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/02-comparison.png)
+![関東のアプリはAで10万円減、Bで20万円増](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/02-comparison.png)
 
 Aなら、最初に調べるのは関東のアプリでよさそうです。ところがBで同じ判断をすると、売上が伸びているところを調べることになります。
 
-![Bの売上は減収65万円と増収50万円を合わせて15万円減](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/03-chart.png)
+![Bの売上は減収65万円と増収50万円を合わせて15万円減](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/03-chart.png)
 
 Bで注目したいのは、地域別では横ばいだった関西です。アプリの30万円減をWebの30万円増がちょうど埋めていました。
 
@@ -105,7 +105,7 @@ Cを試す場合は、先ほどのSQLの `VALUES` 以下の4行を次のよう�
 
 実機では、同じデータでしきい値を0.5%まで下げて再び分析しました。SQLでは `aggregation => 'sum'` の末尾にカンマを付け、次の引数に `min_support => 0.005D` を追加します。
 
-![最小構成比を5%から0.5%に下げると関東のアプリの行が追加される](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f75c59a6507d7234c73bf214aaa8d8aed6e61ad3/articles/note/202612/ai-top-drivers/images/04-support.png)
+![最小構成比を5%から0.5%に下げると関東のアプリの行が追加される](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11871031ffc90c66cfe54fee03e40dd062739d6a/articles/note/2026/202612/ai-top-drivers/images/04-support.png)
 
 追加された1行を見ると、関東のアプリの売上は10万円から1万円に落ちています。**結果に行がないことと、売上に変化がないことは区別が必要です。**
 
