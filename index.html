@@ -3,7 +3,7 @@ layout: default
 home: true
 title: 記事一覧
 ---
-{% comment %}Each README table row starts with a linked title. An optional HTML comment in that cell supplies the card summary.{% endcomment %}
+{% comment %}The third column of each README row contains the linked title. An optional HTML comment in that cell supplies the card summary.{% endcomment %}
 {% capture catalog %}{% include_relative README.md %}{% endcapture %}
 {% assign rows = catalog | newline_to_br | split: '<br />' %}
 <h1>記事一覧</h1>
@@ -11,7 +11,7 @@ title: 記事一覧
 {% assign lazy = false %}
 {% for row in rows %}
   {% assign cells = row | split: '|' %}
-  {% assign article = cells[1] | strip %}
+  {% assign article = cells[3] | strip %}
   {% unless article contains '](articles/' %}{% continue %}{% endunless %}
   {% assign heading = article | remove_first: '[' | split: '](' %}
   {% assign path = heading.last | split: ')' | first | strip %}
