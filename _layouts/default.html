@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% assign canonical = page.url | remove: 'index.html' | absolute_url %}
+  {% assign headline = page.title | default: site.title | escape_once %}
+  <title>{{ headline }} | manabian.AI</title>
+  <link rel="canonical" href="{{ canonical }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:title" content="{{ headline }}">
+  <meta property="og:site_name" content="manabian.AI">
+  {% if page.home %}
+  <meta property="og:type" content="website">
+  {% else %}
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="{{ canonical }}images/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f7f9fb;color:#152a3b;font:17px/1.95 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;overflow-wrap:anywhere}
+    header,footer{display:flex;justify-content:space-between;align-items:center;padding:19px 0;font-size:15px}
+    header,footer,main{width:min(1100px,90%);margin:auto}
+    header{border-bottom:1px solid #ccd9df}
+    footer{margin-top:56px;border-top:1px solid #ccd9df}
+    a{color:#006962;text-underline-offset:4px}
+    .brand{font:bold 25px system-ui;letter-spacing:-1px;color:#152a3b;text-decoration:none}
+    .brand span{color:#00766c}
+    h1,h2,h3{line-height:1.55;text-wrap:pretty}
+    h1{font-size:clamp(25px,4vw,36px);margin:1.4em 0 1em}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));gap:28px}
+    .card{background:white;color:inherit;border:1px solid #dae3e8;border-radius:14px;overflow:hidden;text-decoration:none}
+    .card:hover,.card:focus-visible{border-color:#00766c}
+    .card div{padding:22px}
+    .card h2{font-size:21px;margin:0}
+    .card p{font-size:15px;color:#485d6d;margin:12px 0 0}
+    img{display:block;width:100%;height:auto}
+    article{max-width:780px;margin:auto}
+    article img{margin:28px auto;border-radius:8px}
+    article h2{margin-top:2em;border-bottom:2px solid #cddfdf;padding-bottom:8px;font-size:1.4em}
+    article>p:first-of-type{color:#526575;font-size:.86em}
+    pre,table{display:block;overflow-x:auto;font-size:15px}
+    pre{background:#122839;color:#edf7fa;padding:20px;border-radius:10px;line-height:1.65}
+    :not(pre)>code{background:#e2eeef;padding:.12em .27em;border-radius:4px}
+    table{border-collapse:collapse}
+    td,th{padding:7px 12px;border:1px solid #cbd6de;white-space:nowrap}
+    th{background:#dfeded}
+    @media(max-width:600px){body{font-size:16px}.card div{padding:16px}.card h2{font-size:18px}}
+  </style>
+</head>
+<body>
+<header><a class="brand" href="{{ '/' | relative_url }}">manabian<span>.AI</span></a>
+<a href="https://github.com/manabian-/public-manabian-ai-articles">GitHub</a></header>
+<main>
+{% if page.home %}
+{{ content }}
+{% else %}
+<article>
+{% unless content contains '<h1' %}<h1>{{ headline }}</h1>{% endunless %}
+<img src="{{ canonical }}images/cover.png" alt="">
+{{ content }}
+</article>
+{% endif %}
+</main>
+<footer><a href="{{ '/' | relative_url }}">記事一覧</a><span>manabian.AI</span></footer>
+</body>
+</html>
