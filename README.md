@@ -1,5 +1,13 @@
 # manabian.AI 記事一覧
 
+## [Databricks Snippet の生成条件を検証してみた（途中報告）｜Free Edition で日本語の指示文から生成を確認](articles/note/2026/202612/databricks-snippet/)
+
+[![Databricks Snippet の生成条件を検証（途中報告）](articles/note/2026/202612/databricks-snippet/images/cover.png)](articles/note/2026/202612/databricks-snippet/)
+
+Free Edition で Genie Agent に登録した日本語の4定義を、英語の Snippet として確認しました。指示文と判定条件の対応、検索語による順位の違い、7回の観測結果を紹介します。
+
+[記事を読む](articles/note/2026/202612/databricks-snippet/) · [note用HTMLをダウンロード](https://github.com/manabian-/public-manabian-ai-articles/raw/refs/heads/main/articles/note/2026/202612/databricks-snippet/databricks-snippet.html) · [見出し画像](articles/note/2026/202612/databricks-snippet/images/cover.png) · [本文の図表](articles/note/2026/202612/databricks-snippet/images/)
+
 ## [Databricks SDP から Iceberg に追記できる？ PREVIEW で試した5種類の書き込み](articles/note/2026/202612/databricks-sdp-iceberg/)
 
 [![Databricks SDP から Iceberg に追記](articles/note/2026/202612/databricks-sdp-iceberg/images/cover.png)](articles/note/2026/202612/databricks-sdp-iceberg/)
