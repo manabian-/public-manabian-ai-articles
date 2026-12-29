@@ -17,14 +17,15 @@ table{border-collapse:collapse}th,td{border:1px solid #bed2d6;padding:6px}figure
 <figcaption><strong>見出し画像</strong>　<button onclick="copyCover()">画像をコピー</button>　<a id="saveCover" download="dabs-rest-api-release-cover.png" href="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/58e5779876bb212eb8446358f1022723eebc5138/articles/note/2026/202612/dabs-rest-api-release/images/cover.png">PNG を保存</a>　<a id="fullCover" href="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/58e5779876bb212eb8446358f1022723eebc5138/articles/note/2026/202612/dabs-rest-api-release/images/cover.png" target="_blank" rel="noopener">原寸で開く</a></figcaption></figure>
 <article><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
 <h2>この記事の全体像</h2>
-<p>Databricks の DABs で直接定義できない Domain や Page も、<code>bundle deploy</code> と一緒にリリースできます。<code>job_runs</code> で Job を起動し、Notebook から REST API を呼び出す構成です。下書きの作成から、同じ ID のまま説明や本文を更新し、再適用で変更がないことを確認するまでを紹介します。</p>
+<p>DABs でまだ直接定義できないリソースを、どうすれば <code>bundle deploy</code> と一緒にリリースできるでしょうか。今回は <code>job_runs</code> で Job を起動し、Notebook から REST API を呼び出しました。題材に選んだ Domain と Page では、下書きの作成と、同じ ID のまま説明や本文を更新するところまで確認しました。公開と削除は検証対象外です。</p>
 <figure><svg viewBox="0 0 1080 1010" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="bundle deploy から job_runs で Job を起動し、Notebook が REST API で適用して GET で確認する"><rect x="0" y="0" width="1080" height="1010" rx="0" fill="#F0F5F6"></rect><rect x="0" y="0" width="1080" height="148" rx="0" fill="#102C46"></rect><text x="48" y="53" font-family="Noto Sans CJK JP, sans-serif" font-size="29" font-weight="700" text-anchor="start" fill="#87DFD1">DATABRICKS   /   DABs × REST API</text><text x="48" y="115" font-family="Noto Sans CJK JP, sans-serif" font-size="48" font-weight="700" text-anchor="start" fill="#FFFFFF">デプロイから下書き作成まで</text><rect x="44" y="186" width="992" height="155" rx="16" fill="#FFFFFF"></rect><rect x="44" y="186" width="11" height="155" rx="5" fill="#102C46"></rect><text x="82" y="246" font-family="Noto Sans CJK JP, sans-serif" font-size="42" font-weight="700" text-anchor="start" fill="#102C46">01   databricks bundle deploy</text><text x="82" y="306" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="500" text-anchor="start" fill="#425D73">YAML で Job と実行パラメーターを定義</text><text x="540" y="379" font-family="Noto Sans CJK JP, sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#102C46">↓</text><rect x="44" y="386" width="992" height="155" rx="16" fill="#FFFFFF"></rect><rect x="44" y="386" width="11" height="155" rx="5" fill="#102C46"></rect><text x="82" y="446" font-family="Noto Sans CJK JP, sans-serif" font-size="42" font-weight="700" text-anchor="start" fill="#102C46">02   job_runs</text><text x="82" y="506" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="500" text-anchor="start" fill="#425D73">Serverless Job を起動し、Notebook を実行</text><text x="540" y="579" font-family="Noto Sans CJK JP, sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#102C46">↓</text><rect x="44" y="586" width="992" height="155" rx="16" fill="#FFFFFF"></rect><rect x="44" y="586" width="11" height="155" rx="5" fill="#006F6B"></rect><text x="82" y="646" font-family="Noto Sans CJK JP, sans-serif" font-size="42" font-weight="700" text-anchor="start" fill="#006F6B">03   Notebook から REST API を呼び出す</text><text x="82" y="706" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="500" text-anchor="start" fill="#425D73">タグポリシー → Domain → Page の順に適用</text><text x="540" y="779" font-family="Noto Sans CJK JP, sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#006F6B">↓</text><rect x="44" y="786" width="992" height="155" rx="16" fill="#FFFFFF"></rect><rect x="44" y="786" width="11" height="155" rx="5" fill="#006F6B"></rect><text x="82" y="846" font-family="Noto Sans CJK JP, sans-serif" font-size="42" font-weight="700" text-anchor="start" fill="#006F6B">04   GET で結果を確認</text><text x="82" y="906" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="500" text-anchor="start" fill="#425D73">保存した ID で説明と本文を読み戻す</text></svg><figcaption>図1　DABs のデプロイに Notebook の実行を組み込む流れ</figcaption></figure>
-<p>Domain と Page は、今回の Notebook で仕組みを試すために選んだ題材です。<strong>対象リソースを DABs が正式にサポートしたら、標準のリソース定義に移行することをおすすめします。</strong></p>
+<p><strong>対象リソースを DABs が正式にサポートしたら、標準のリソース定義に移行することをおすすめします。</strong> Notebook で補うのは、標準機能で管理できない部分だけです。</p>
+<p>実機検証は2026年12月30日（日本時間）に、生成AIエージェントの Codex が AWS Databricks 上で行いました。使用したのは Databricks CLI v1.33.0、direct デプロイエンジン、Serverless Job です。以下はこの環境での実行記録に基づいています。</p>
 <h2>まず、DABs で直接定義できるかを確認する</h2>
 <p>Databricks の Declarative Automation Bundles（DABs）で管理できるリソースは、利用する CLI のスキーマで確認できます。</p>
 <pre><code>databricks bundle schema</code></pre>
-<p>AWS Databricks で検証に使った CLI v1.33.0 では、<code>resources</code> に <code>jobs</code> と <code>job_runs</code> がありました。一方、タグポリシー、Domain、Knowledge Page を直接定義する項目はありませんでした。</p>
-<p>そこで、Job とその実行を DABs に定義し、残る3種類の作成や更新を Notebook に任せました。ここでのリリースは、検証環境に設定を反映するところまでです。Domain と Page は下書きのままにしています。</p>
+<p>検証時の CLI スキーマでは、<code>resources</code> に <code>jobs</code> と <code>job_runs</code> がありました。一方、タグポリシー、Domain、Knowledge Page を直接定義する項目はありませんでした。</p>
+<p>そこで、Job とその実行を DABs に定義し、残る3種類の作成や更新を Notebook に任せました。</p>
 <h2>1. デプロイ時に実行する Job を YAML に書く</h2>
 <p>バンドルのルートに <code>databricks.yml</code>、その下の <code>src</code> に Python Notebook の <code>reconcile.py</code> を置きます。次は検証に使った YAML の名前と設定値を例示用に変えたものです。</p>
 <pre><code>bundle:
@@ -73,8 +74,10 @@ resources:
         revision: ${var.revision}
         description: ${var.description}
         body: ${var.body}</code></pre>
-<p>ポイントは末尾の <code>job_runs</code> です。<code>job_id</code> で上に定義した Job を参照し、<code>job_parameters</code> で反映したい値を渡します。Job 単体の既定値は確認用の <code>plan</code>、デプロイから実行するときは書き込み用の <code>apply</code> にしました。どちらもこの Notebook で定義した動作です。</p>
-<p>実行には Serverless Job を使いました。実行主体には、タグ作成、Domain 管理、Page の作成と更新、台帳を置く Workspace ディレクトリの読み書きに必要な権限を付与します。Domain とタグはアカウント単位なので、環境ごとにタグ名や台帳の保存先も分けます。</p>
+<p><strong><code>job_runs</code> を使うには direct デプロイエンジンが必要です。</strong> 公式資料によると、この機能は CLI v1.7.0 で追加されました。例の <code>&gt;= 1.33.0</code> は、今回使ったバージョンに合わせて設定した下限です。</p>
+<p>末尾の <code>job_runs</code> では、<code>job_id</code> で上に定義した Job を参照し、<code>job_parameters</code> で反映したい値を渡します。Job 単体の既定値は確認用の <code>plan</code>、デプロイから実行するときは書き込み用の <code>apply</code> です。この2つの動作は Notebook 側で実装します。</p>
+<p><code>revision</code> は、説明や本文を変えずに Job を再実行したいときのために設けた独自のパラメーターです。実機では Notebook を修正し、実行パラメーターのうち <code>revision</code> だけを 3 から 4 に上げると、新しい Run が起動しました。Notebook だけを変更して <code>revision</code> を据え置いた場合は未検証です。</p>
+<p>Job の実行主体には、タグ作成、Domain 管理、Page の作成と更新、台帳を置く Workspace ディレクトリの読み書きに必要な権限を付与します。</p>
 <h2>2. Notebook でパラメーターを受け取り、REST API を呼び出す</h2>
 <p>Job のパラメーターは <code>dbutils.widgets.get</code> で受け取れます。認証には Job の実行環境で初期化した <code>WorkspaceClient</code> を使います。YAML にトークンを埋め込む必要はありません。以下の Python は処理の要点を抜き出した例です。</p>
 <pre><code>from databricks.sdk import WorkspaceClient
@@ -89,21 +92,36 @@ def rest(method, path, body=None, **query):
         method, &quot;/api/&quot; + path, body=body, query=query
     )</code></pre>
 <p>初回は、タグポリシー、Domain、Page の順に作ります。Domain の作成にはタグキーが必要で、Page の作成には親 Domain のリソース名が必要だからです。</p>
-<p>例えば、タグを準備した後の作成リクエストは次の形です。<code>tag</code> は作成済みのタグキー、<code>title</code> はページ名です。実装では <code>apply</code> で新規作成と判定した対象にだけ POST し、各応答の <code>name</code> をその都度記録します。</p>
-<pre><code>domain = rest(&quot;POST&quot;, &quot;2.0/domains&quot;, {
-    &quot;tag_key&quot;: tag,
-    &quot;description&quot;: description,
-    &quot;draft&quot;: True,
-})
-page = rest(&quot;POST&quot;, &quot;2.0/knowledge/pages&quot;, {
-    &quot;domain&quot;: domain[&quot;name&quot;],
-    &quot;display_name&quot;: title,
-    &quot;state&quot;: &quot;DRAFT&quot;,
-    &quot;body&quot;: body,
-})</code></pre>
-<p>記録先は、バンドルの同期先から外した Workspace ファイルです。次回からは、ここに保存した ID を含むリソース名で対象を取得できます。作成予定も POST の前に記録し、作成済みか判断できない場合は自動で再送しない設計にしました。</p>
+<p>作成する前に、バンドルの同期先とは別の Workspace ディレクトリに管理台帳を用意します。例えば、検証用には <code>/Users/&lt;実行主体&gt;/.dabs_rest_state/example_a/lab/</code> を使い、<code>domain.json</code> と <code>page.json</code> に API が返したリソース名を保存します。実行主体を固定し、環境ごとにタグキー、所有者を識別する文字列、台帳の保存先を分けます。</p>
+<p>次はタグを用意した後の<strong>新規作成部分だけの抜粋</strong>です。単独では実行できません。<code>tag</code> はタグキー、<code>title</code> はページ名です。<code>load</code> は台帳を読み、<code>check_creation</code> は作成予定が残っていないかを確認し、<code>record</code> は上書き禁止で記録します。既存資産の照合処理は省略しています。</p>
+<pre><code>domain_name = load(&quot;domain&quot;)
+page_name = load(&quot;page&quot;)
+
+if mode == &quot;apply&quot; and domain_name is None:
+    check_creation(&quot;domain&quot;)
+    record(&quot;intent_domain&quot;, tag)
+    domain = rest(&quot;POST&quot;, &quot;2.0/domains&quot;, {
+        &quot;tag_key&quot;: tag,
+        &quot;description&quot;: description,
+        &quot;draft&quot;: True,
+    })
+    domain_name = domain[&quot;name&quot;]
+    record(&quot;domain&quot;, domain_name)
+
+if mode == &quot;apply&quot; and page_name is None:
+    check_creation(&quot;page&quot;)
+    record(&quot;intent_page&quot;, domain_name + &quot;/&quot; + title)
+    page = rest(&quot;POST&quot;, &quot;2.0/knowledge/pages&quot;, {
+        &quot;domain&quot;: domain_name,
+        &quot;display_name&quot;: title,
+        &quot;state&quot;: &quot;DRAFT&quot;,
+        &quot;body&quot;: body,
+    })
+    page_name = page[&quot;name&quot;]
+    record(&quot;page&quot;, page_name)</code></pre>
+<p><code>plan</code> では POST も台帳への書き込みも行いません。<code>apply</code> では作成予定を先に記録してから POST します。台帳を失った場合は新規作成を止め、既存資産の ID、所属、下書き状態を照合して台帳を復元します。作成予定と ID を両方失うと、このコードだけでは未作成かどうかを判別できません。</p>
 <h2>3. 変更がある項目だけを更新する</h2>
-<p>例えば Page の本文を更新するときは、保存した <code>page_name</code> を使って GET します。親 Domain、タイトル、下書き状態を照合してから、本文に差がある場合だけ PATCH します。</p>
+<p>既存の Page では、台帳から取得した <code>page_name</code> を使って GET します。親 Domain、タイトル、下書き状態を照合してから、本文に差がある場合だけ PATCH します。</p>
 <pre><code>path = &quot;2.0/knowledge/&quot; + page_name
 current = rest(&quot;GET&quot;, path)
 if (current[&quot;domain&quot;], current[&quot;display_name&quot;], current[&quot;state&quot;]) != (
@@ -122,7 +140,7 @@ databricks bundle plan -t lab
 databricks bundle deploy -t lab</code></pre>
 <p>次のリリースでは YAML の <code>description</code> と <code>body</code> を変更して再デプロイしました。Job に渡すパラメーターが変わると新しい Run が起動し、既存の Domain と Page を同じ ID のまま更新できました。</p>
 <figure><svg viewBox="0 0 1080 770" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="初回は Domain と Page を作成し、更新時は ID を維持。再度 apply すると両方とも変更なし"><rect x="0" y="0" width="1080" height="770" rx="0" fill="#F0F5F6"></rect><text x="42" y="77" font-family="Noto Sans CJK JP, sans-serif" font-size="48" font-weight="700" text-anchor="start" fill="#102C46">作成・更新・再適用の実測結果</text><text x="44" y="138" font-family="Noto Sans CJK JP, sans-serif" font-size="31" font-weight="700" text-anchor="start" fill="#425D73">AWS Databricks  /  CLI v1.33.0  /  direct</text><rect x="30" y="184" width="1020" height="113" rx="0" fill="#102C46"></rect><text x="222" y="254" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#FFFFFF">操作</text><text x="577" y="254" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#FFFFFF">Domain</text><text x="887" y="254" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#FFFFFF">Page</text><rect x="30" y="300" width="1020" height="113" rx="0" fill="#FFFFFF"></rect><text x="222" y="370" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#102C46">初回 deploy</text><text x="577" y="370" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#006F6B">作成</text><text x="887" y="370" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#006F6B">作成</text><rect x="30" y="416" width="1020" height="113" rx="0" fill="#FFFFFF"></rect><text x="222" y="486" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#102C46">説明・本文の更新</text><text x="577" y="486" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#006F6B">同じ ID で更新</text><text x="887" y="486" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#006F6B">同じ ID で更新</text><rect x="30" y="532" width="1020" height="113" rx="0" fill="#FFFFFF"></rect><text x="222" y="602" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#102C46">再度 apply</text><text x="577" y="602" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#006F6B">変更なし</text><text x="887" y="602" font-family="Noto Sans CJK JP, sans-serif" font-size="35" font-weight="700" text-anchor="middle" fill="#006F6B">変更なし</text><text x="45" y="718" font-family="Noto Sans CJK JP, sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#102C46">同じ設定で再度 deploy したときは、新規 Run なし。</text></svg><figcaption>図2　初回作成、設定変更、Job の再実行で確認した結果</figcaption></figure>
-<p>ここで区別したいのは、<strong>同じ定義を再デプロイすることと、Job をもう一度実行すること</strong>です。正常に適用した直後に同じ定義でデプロイすると、結果は <code>2 unchanged</code> で、新しい Run は起動しませんでした。</p>
+<p>正常に適用した直後に同じ定義でデプロイすると、結果は <code>2 unchanged</code> で、新しい Run は起動しませんでした。ここで DABs が確認した2件は Job とその実行定義（<code>job_runs</code>）です。Domain と Page の内容は、Notebook から REST API を呼び出して確認します。</p>
 <p>そこで、デプロイ済みの Job を直接実行して、REST API 側に差分があるかを調べました。1行目は確認のみ、2行目は差分を反映するコマンドです。</p>
 <pre><code>databricks bundle run -t lab reconcile --params mode=plan
 databricks bundle run -t lab reconcile --params mode=apply</code></pre>
@@ -137,14 +155,15 @@ databricks bundle run -t lab reconcile --params mode=apply</code></pre>
 <p><a href="https://docs.databricks.com/api/domains/v1/domain">Databricks REST API「Domain」</a></p>
 <p><a href="https://docs.databricks.com/api/knowledge/v1/create-page">Databricks REST API「Create a page」</a></p></article><template id="note-source"><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
 <h2>この記事の全体像</h2>
-<p>Databricks の DABs で直接定義できない Domain や Page も、<code>bundle deploy</code> と一緒にリリースできます。<code>job_runs</code> で Job を起動し、Notebook から REST API を呼び出す構成です。下書きの作成から、同じ ID のまま説明や本文を更新し、再適用で変更がないことを確認するまでを紹介します。</p>
+<p>DABs でまだ直接定義できないリソースを、どうすれば <code>bundle deploy</code> と一緒にリリースできるでしょうか。今回は <code>job_runs</code> で Job を起動し、Notebook から REST API を呼び出しました。題材に選んだ Domain と Page では、下書きの作成と、同じ ID のまま説明や本文を更新するところまで確認しました。公開と削除は検証対象外です。</p>
 <figure><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/58e5779876bb212eb8446358f1022723eebc5138/articles/note/2026/202612/dabs-rest-api-release/images/01-overview.png" alt="bundle deploy から job_runs で Job を起動し、Notebook が REST API で適用して GET で確認する" /><figcaption>図1　DABs のデプロイに Notebook の実行を組み込む流れ</figcaption></figure>
-<p>Domain と Page は、今回の Notebook で仕組みを試すために選んだ題材です。<strong>対象リソースを DABs が正式にサポートしたら、標準のリソース定義に移行することをおすすめします。</strong></p>
+<p><strong>対象リソースを DABs が正式にサポートしたら、標準のリソース定義に移行することをおすすめします。</strong> Notebook で補うのは、標準機能で管理できない部分だけです。</p>
+<p>実機検証は2026年12月30日（日本時間）に、生成AIエージェントの Codex が AWS Databricks 上で行いました。使用したのは Databricks CLI v1.33.0、direct デプロイエンジン、Serverless Job です。以下はこの環境での実行記録に基づいています。</p>
 <h2>まず、DABs で直接定義できるかを確認する</h2>
 <p>Databricks の Declarative Automation Bundles（DABs）で管理できるリソースは、利用する CLI のスキーマで確認できます。</p>
 <pre><code>databricks bundle schema</code></pre>
-<p>AWS Databricks で検証に使った CLI v1.33.0 では、<code>resources</code> に <code>jobs</code> と <code>job_runs</code> がありました。一方、タグポリシー、Domain、Knowledge Page を直接定義する項目はありませんでした。</p>
-<p>そこで、Job とその実行を DABs に定義し、残る3種類の作成や更新を Notebook に任せました。ここでのリリースは、検証環境に設定を反映するところまでです。Domain と Page は下書きのままにしています。</p>
+<p>検証時の CLI スキーマでは、<code>resources</code> に <code>jobs</code> と <code>job_runs</code> がありました。一方、タグポリシー、Domain、Knowledge Page を直接定義する項目はありませんでした。</p>
+<p>そこで、Job とその実行を DABs に定義し、残る3種類の作成や更新を Notebook に任せました。</p>
 <h2>1. デプロイ時に実行する Job を YAML に書く</h2>
 <p>バンドルのルートに <code>databricks.yml</code>、その下の <code>src</code> に Python Notebook の <code>reconcile.py</code> を置きます。次は検証に使った YAML の名前と設定値を例示用に変えたものです。</p>
 <pre><code>bundle:
@@ -193,8 +212,10 @@ resources:
         revision: ${var.revision}
         description: ${var.description}
         body: ${var.body}</code></pre>
-<p>ポイントは末尾の <code>job_runs</code> です。<code>job_id</code> で上に定義した Job を参照し、<code>job_parameters</code> で反映したい値を渡します。Job 単体の既定値は確認用の <code>plan</code>、デプロイから実行するときは書き込み用の <code>apply</code> にしました。どちらもこの Notebook で定義した動作です。</p>
-<p>実行には Serverless Job を使いました。実行主体には、タグ作成、Domain 管理、Page の作成と更新、台帳を置く Workspace ディレクトリの読み書きに必要な権限を付与します。Domain とタグはアカウント単位なので、環境ごとにタグ名や台帳の保存先も分けます。</p>
+<p><strong><code>job_runs</code> を使うには direct デプロイエンジンが必要です。</strong> 公式資料によると、この機能は CLI v1.7.0 で追加されました。例の <code>&gt;= 1.33.0</code> は、今回使ったバージョンに合わせて設定した下限です。</p>
+<p>末尾の <code>job_runs</code> では、<code>job_id</code> で上に定義した Job を参照し、<code>job_parameters</code> で反映したい値を渡します。Job 単体の既定値は確認用の <code>plan</code>、デプロイから実行するときは書き込み用の <code>apply</code> です。この2つの動作は Notebook 側で実装します。</p>
+<p><code>revision</code> は、説明や本文を変えずに Job を再実行したいときのために設けた独自のパラメーターです。実機では Notebook を修正し、実行パラメーターのうち <code>revision</code> だけを 3 から 4 に上げると、新しい Run が起動しました。Notebook だけを変更して <code>revision</code> を据え置いた場合は未検証です。</p>
+<p>Job の実行主体には、タグ作成、Domain 管理、Page の作成と更新、台帳を置く Workspace ディレクトリの読み書きに必要な権限を付与します。</p>
 <h2>2. Notebook でパラメーターを受け取り、REST API を呼び出す</h2>
 <p>Job のパラメーターは <code>dbutils.widgets.get</code> で受け取れます。認証には Job の実行環境で初期化した <code>WorkspaceClient</code> を使います。YAML にトークンを埋め込む必要はありません。以下の Python は処理の要点を抜き出した例です。</p>
 <pre><code>from databricks.sdk import WorkspaceClient
@@ -209,21 +230,36 @@ def rest(method, path, body=None, **query):
         method, &quot;/api/&quot; + path, body=body, query=query
     )</code></pre>
 <p>初回は、タグポリシー、Domain、Page の順に作ります。Domain の作成にはタグキーが必要で、Page の作成には親 Domain のリソース名が必要だからです。</p>
-<p>例えば、タグを準備した後の作成リクエストは次の形です。<code>tag</code> は作成済みのタグキー、<code>title</code> はページ名です。実装では <code>apply</code> で新規作成と判定した対象にだけ POST し、各応答の <code>name</code> をその都度記録します。</p>
-<pre><code>domain = rest(&quot;POST&quot;, &quot;2.0/domains&quot;, {
-    &quot;tag_key&quot;: tag,
-    &quot;description&quot;: description,
-    &quot;draft&quot;: True,
-})
-page = rest(&quot;POST&quot;, &quot;2.0/knowledge/pages&quot;, {
-    &quot;domain&quot;: domain[&quot;name&quot;],
-    &quot;display_name&quot;: title,
-    &quot;state&quot;: &quot;DRAFT&quot;,
-    &quot;body&quot;: body,
-})</code></pre>
-<p>記録先は、バンドルの同期先から外した Workspace ファイルです。次回からは、ここに保存した ID を含むリソース名で対象を取得できます。作成予定も POST の前に記録し、作成済みか判断できない場合は自動で再送しない設計にしました。</p>
+<p>作成する前に、バンドルの同期先とは別の Workspace ディレクトリに管理台帳を用意します。例えば、検証用には <code>/Users/&lt;実行主体&gt;/.dabs_rest_state/example_a/lab/</code> を使い、<code>domain.json</code> と <code>page.json</code> に API が返したリソース名を保存します。実行主体を固定し、環境ごとにタグキー、所有者を識別する文字列、台帳の保存先を分けます。</p>
+<p>次はタグを用意した後の<strong>新規作成部分だけの抜粋</strong>です。単独では実行できません。<code>tag</code> はタグキー、<code>title</code> はページ名です。<code>load</code> は台帳を読み、<code>check_creation</code> は作成予定が残っていないかを確認し、<code>record</code> は上書き禁止で記録します。既存資産の照合処理は省略しています。</p>
+<pre><code>domain_name = load(&quot;domain&quot;)
+page_name = load(&quot;page&quot;)
+
+if mode == &quot;apply&quot; and domain_name is None:
+    check_creation(&quot;domain&quot;)
+    record(&quot;intent_domain&quot;, tag)
+    domain = rest(&quot;POST&quot;, &quot;2.0/domains&quot;, {
+        &quot;tag_key&quot;: tag,
+        &quot;description&quot;: description,
+        &quot;draft&quot;: True,
+    })
+    domain_name = domain[&quot;name&quot;]
+    record(&quot;domain&quot;, domain_name)
+
+if mode == &quot;apply&quot; and page_name is None:
+    check_creation(&quot;page&quot;)
+    record(&quot;intent_page&quot;, domain_name + &quot;/&quot; + title)
+    page = rest(&quot;POST&quot;, &quot;2.0/knowledge/pages&quot;, {
+        &quot;domain&quot;: domain_name,
+        &quot;display_name&quot;: title,
+        &quot;state&quot;: &quot;DRAFT&quot;,
+        &quot;body&quot;: body,
+    })
+    page_name = page[&quot;name&quot;]
+    record(&quot;page&quot;, page_name)</code></pre>
+<p><code>plan</code> では POST も台帳への書き込みも行いません。<code>apply</code> では作成予定を先に記録してから POST します。台帳を失った場合は新規作成を止め、既存資産の ID、所属、下書き状態を照合して台帳を復元します。作成予定と ID を両方失うと、このコードだけでは未作成かどうかを判別できません。</p>
 <h2>3. 変更がある項目だけを更新する</h2>
-<p>例えば Page の本文を更新するときは、保存した <code>page_name</code> を使って GET します。親 Domain、タイトル、下書き状態を照合してから、本文に差がある場合だけ PATCH します。</p>
+<p>既存の Page では、台帳から取得した <code>page_name</code> を使って GET します。親 Domain、タイトル、下書き状態を照合してから、本文に差がある場合だけ PATCH します。</p>
 <pre><code>path = &quot;2.0/knowledge/&quot; + page_name
 current = rest(&quot;GET&quot;, path)
 if (current[&quot;domain&quot;], current[&quot;display_name&quot;], current[&quot;state&quot;]) != (
@@ -242,7 +278,7 @@ databricks bundle plan -t lab
 databricks bundle deploy -t lab</code></pre>
 <p>次のリリースでは YAML の <code>description</code> と <code>body</code> を変更して再デプロイしました。Job に渡すパラメーターが変わると新しい Run が起動し、既存の Domain と Page を同じ ID のまま更新できました。</p>
 <figure><img src="https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/58e5779876bb212eb8446358f1022723eebc5138/articles/note/2026/202612/dabs-rest-api-release/images/02-apply.png" alt="初回は Domain と Page を作成し、更新時は ID を維持。再度 apply すると両方とも変更なし" /><figcaption>図2　初回作成、設定変更、Job の再実行で確認した結果</figcaption></figure>
-<p>ここで区別したいのは、<strong>同じ定義を再デプロイすることと、Job をもう一度実行すること</strong>です。正常に適用した直後に同じ定義でデプロイすると、結果は <code>2 unchanged</code> で、新しい Run は起動しませんでした。</p>
+<p>正常に適用した直後に同じ定義でデプロイすると、結果は <code>2 unchanged</code> で、新しい Run は起動しませんでした。ここで DABs が確認した2件は Job とその実行定義（<code>job_runs</code>）です。Domain と Page の内容は、Notebook から REST API を呼び出して確認します。</p>
 <p>そこで、デプロイ済みの Job を直接実行して、REST API 側に差分があるかを調べました。1行目は確認のみ、2行目は差分を反映するコマンドです。</p>
 <pre><code>databricks bundle run -t lab reconcile --params mode=plan
 databricks bundle run -t lab reconcile --params mode=apply</code></pre>
