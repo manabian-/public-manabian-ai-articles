@@ -3,20 +3,27 @@ layout: default
 home: true
 title: 記事一覧
 ---
-{% comment %}Use the repository's editorial order and summaries. Each entry begins with ## [title](directory/).{% endcomment %}
+{% comment %}Each README table row starts with a linked title. An optional HTML comment in that cell supplies the card summary.{% endcomment %}
 {% capture catalog %}{% include_relative README.md %}{% endcapture %}
-{% assign entries = catalog | split: '## [' %}
+{% assign rows = catalog | newline_to_br | split: '<br />' %}
 <h1>記事一覧</h1>
 <div class="cards">
-{% for entry in entries offset:1 %}
-  {% assign parts = entry | newline_to_br | split: '<br />' %}
-  {% assign heading = parts.first | split: '](' %}
+{% assign lazy = false %}
+{% for row in rows %}
+  {% assign cells = row | split: '|' %}
+  {% assign article = cells[1] | strip %}
+  {% unless article contains '](articles/' %}{% continue %}{% endunless %}
+  {% assign heading = article | remove_first: '[' | split: '](' %}
   {% assign path = heading.last | split: ')' | first | strip %}
-  {% assign summary = parts[4] | strip %}
+  {% assign summary = '' %}
+  {% if article contains '<!--' %}
+    {% assign summary = article | split: '<!--' | last | split: '-->' | first | strip %}
+  {% endif %}
   <a class="card" href="{{ path | relative_url | escape }}">
-    <img src="{{ path | append: 'images/cover.png' | relative_url | escape }}" alt="" {% unless forloop.first %}loading="lazy"{% endunless %}>
+    <img src="{{ path | append: 'images/cover.png' | relative_url | escape }}" alt="" {% if lazy %}loading="lazy"{% endif %}>
     <div><h2>{{ heading.first | escape }}</h2>
-    <p>{{ summary | escape }}</p></div>
+    {% if summary != '' %}<p>{{ summary | escape }}</p>{% endif %}</div>
   </a>
+  {% assign lazy = true %}
 {% endfor %}
 </div>
