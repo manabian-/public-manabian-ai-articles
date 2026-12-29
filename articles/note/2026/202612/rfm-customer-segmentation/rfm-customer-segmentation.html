@@ -7,10 +7,12 @@ button{cursor:pointer;padding:10px 14px;border:0;border-radius:6px;background:#0
 h1{font-size:clamp(25px,4vw,36px);line-height:1.5}h2{font-size:23px;line-height:1.6;margin-top:2em;border-left:4px solid #137c73;padding-left:14px}
 article svg{display:block;width:100%;height:auto}img{width:100%;height:auto}pre{white-space:pre;overflow:auto;padding:18px;background:#102a40;color:#eefafa;border-radius:8px;font-size:14px}
 article p:first-child,small{font-size:14px;color:#516878}a{color:#056b64}p{overflow-wrap:anywhere}
-table{border-collapse:collapse}th,td{border:1px solid #bed2d6;padding:6px}figure{margin:1em 0}figcaption{color:#516878}</style>
+table{border-collapse:collapse}th,td{border:1px solid #bed2d6;padding:6px}figure{margin:1em 0}figcaption{color:#516878}header{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#tags{color:#08685e;background:#edf8f6;padding:10px 14px;border-radius:6px;user-select:all;overflow-wrap:anywhere}</style>
 <header><button onclick="copyPart(document.querySelector('h1'))">タイトルをコピー</button>
 <button onclick="copyPart(article)">図表付きで本文をコピー</button>
+<button onclick="copyPart(document.getElementById('tags'))">タグをコピー</button>
 <small role="status"></small></header><h1>Databricks SQL で RFM 分析。注文数は合うのに売上が3,000多い理由</h1>
+<p id="tags">#Databricks #SQL #RFM分析 #顧客分析 #データエンジニアリング</p>
 <article><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
 <p>Databricks で実行した結果をもとに執筆しました。Claude Code による技術査読は未完了です。</p>
 <p>注文 ID を重複なく数えたら、予定どおり6件。ところが、同じ SQL で合計した売上は15,200。正しい金額は12,200です。</p>
@@ -121,7 +123,7 @@ ORDER BY customer;</code></pre>
 <p><a href="https://docs.databricks.com/aws/en/sql/language-manual/functions/ntile">NTILE</a></p>
 <p><a href="https://docs.databricks.com/aws/en/sql/language-manual/functions/count">COUNT</a></p>
 <p><a href="https://docs.databricks.com/aws/en/sql/language-manual/functions/sum">SUM</a></p>
-<p>#Databricks #SQL #RFM分析 #顧客分析 #データエンジニアリング</p></article><template id="note-source"><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
+</article><template id="note-source"><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
 <p>Databricks で実行した結果をもとに執筆しました。Claude Code による技術査読は未完了です。</p>
 <p>注文 ID を重複なく数えたら、予定どおり6件。ところが、同じ SQL で合計した売上は15,200。正しい金額は12,200です。</p>
 <p>差額の3,000は、2回届いた注文103の金額でした。<code>COUNT(DISTINCT order_id)</code> が重複を除くのは、その集計式の中だけです。隣にある <code>SUM(amount)</code> は2行分を足しています。</p>
@@ -231,7 +233,7 @@ ORDER BY customer;</code></pre>
 <p><a href="https://docs.databricks.com/aws/en/sql/language-manual/functions/ntile">NTILE</a></p>
 <p><a href="https://docs.databricks.com/aws/en/sql/language-manual/functions/count">COUNT</a></p>
 <p><a href="https://docs.databricks.com/aws/en/sql/language-manual/functions/sum">SUM</a></p>
-<p>#Databricks #SQL #RFM分析 #顧客分析 #データエンジニアリング</p></template>
+</template>
 <script>
 const article=document.querySelector('article'), statusLine=document.querySelector('[role=status]');
 const source=document.getElementById('note-source');
@@ -253,7 +255,7 @@ async function copyPart(node){
  if(node===article){
  await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([markup],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);
  }else await navigator.clipboard.writeText(node.textContent);
- statusLine.textContent=' コピーしました';
+ statusLine.textContent=node.id==='tags'?'タグ5個をコピーしました':'コピーしました';
  }catch{
  const sel=getSelection(),r=document.createRange();
  const btns=article.querySelectorAll('button');
