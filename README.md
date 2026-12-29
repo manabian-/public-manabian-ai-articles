@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks の DABs で未対応のリソースをリリースする方法　Notebook から REST API を呼び出す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dabs-rest-api-release/) <!-- job_runs で Notebook を起動し、Domain と Page を例に REST API で下書きを作成・更新する手順を紹介します。 --> |
 | 2026年12月 | Databricks | [10時50分からの売上をどう分ける？ Databricks SQL の BIN BY で30分ごとに配分する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/bin-by-time-allocation/) <!-- 10時50分から11時20分の金額300を100と200に配分し、開始時刻だけで集計した結果と比べました。 --> |
 | 2026年12月 | Databricks | [Databricks SQL の search_word で data を検索すると、database と data-engineering はヒットする？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/search-word-substring/) <!-- 単語検索と部分一致でハイフン、大小文字、日本語の扱いがどう変わるかを確かめました。 --> |
 | 2026年12月 | Databricks | [Databricks で JSON の null は何件に数えられる？ VARIANT のまま欠損を見分ける](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/variant-json-null/) <!-- 9行のJSONでキー欠落と明示的なnullを区別し、型変換がCOUNTに与える影響を調べました。 --> |
