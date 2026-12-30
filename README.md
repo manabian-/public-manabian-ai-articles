@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [[文章改善版]Databricks AI/BI Dashboard で SQL は 250、画面は 100。再読み込みと Refresh の違いを試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-cache-revised/) <!-- SQL は 250、画面は 100 のままだった理由を、手動更新とスケジュール更新の実測から簡潔に解説します。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI Dashboard で SQL は 250、画面は 100。再読み込みと Refresh の違いを試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-cache/) <!-- Delta テーブルの更新後に残った旧値を手動更新と Schedules で追い、SQL の結果キャッシュとの違いを確かめました。 --> |
 | 2026年12月 | Databricks | [Databricks SQL の ORDER BY ALL は列を入れ替えるとどう変わる？ 6行で試す全列ソート](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/order-by-all/) <!-- 同じ6行で SELECT の先頭列だけを変更し、並び順が変わる理由と SORT BY との違いを調べました。 --> |
 | 2026年12月 | Databricks | [移行順は最短経路で決めていい？ Databricks SQL の再帰 CTE で依存関係をたどる](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/recursive-cte-dependencies/) <!-- 移行対象に近道を1本追加すると、最短深度では7辺中1辺で依存順を満たせませんでした。最大深度との違いを確かめます。 --> |
