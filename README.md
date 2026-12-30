@@ -2,6 +2,11 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks SQL の ORDER BY ALL は列を入れ替えるとどう変わる？ 6行で試す全列ソート](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/order-by-all/) <!-- 同じ6行で SELECT の先頭列だけを変更し、並び順が変わる理由と SORT BY との違いを調べました。 --> |
+| 2026年12月 | Databricks | [移行順は最短経路で決めていい？ Databricks SQL の再帰 CTE で依存関係をたどる](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/recursive-cte-dependencies/) <!-- 移行対象に近道を1本追加すると、最短深度では7辺中1辺で依存順を満たせませんでした。最大深度との違いを確かめます。 --> |
+| 2026年12月 | Databricks | [平均110が116になる理由と、価格欠損の落とし穴。Databricks SQL で VWAP を計算する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/vwap-weighted-average/) <!-- 出来高の偏りと価格の欠損が VWAP に与える影響を、累積値やゼロ除算とあわせて確認しました。 --> |
+| 2026年12月 | Databricks | [Nonrenewable も数えていませんか？ Databricks SQL の regexp_count で ESG 関連語を集計する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/regexp-count-esg/) <!-- 単語境界の有無で renewable の集計が4回から3回に変わる理由と、ハイフンの扱いを調べました。 --> |
+| 2026年12月 | Databricks | [10行に違反が5件、不良率は40%？ Databricks SQL の count_if で後続処理を制御する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/data-quality-gate/) <!-- 違反件数と不良行数を分けて集計し、Notebook と Lakeflow Jobs で合格時だけ後続処理を実行しました。 --> |
 | 2026年12月 | Databricks | [Databricks の公開版 API が新しい名前を返したら、再公開済みと言えるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-lifecycle/) <!-- 名前を変えると、再公開前でも公開版 API は新しい名前を返しました。公開版の作成時刻と下書きの etag を追います。 --> |
 | 2026年12月 | Databricks | [Databricks のダッシュボードを複製して上書きする。ID はいつ変わったか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-transfer/) <!-- 複製先の識別子が変わったのはいつか。最初の取得と上書きの前後で、定義や公開状態を比べました。 --> |
 | 2026年12月 | Databricks | [Databricks の更新スケジュールを停止中で登録し、購読0件と削除を確かめる](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-schedule/) <!-- 毎日 08:00 UTC の予定を停止状態で作成し、購読一覧と削除後の状態を確かめました。 --> |
