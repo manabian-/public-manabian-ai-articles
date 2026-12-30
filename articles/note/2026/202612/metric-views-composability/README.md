@@ -12,9 +12,9 @@
 
 ## この記事の全体像
 
-物理化した Metric View で、同じ成約率を求める2つの式はいつ一致するのでしょうか。商談を追加して手動更新する前に、全体の率を別々の SQL で照会すると25%と20%、同じ SELECT に並べると両方25%でした。5段先での集計、複数のファクトの結合、定義変更、参照の深さまで、48ケースで確かめました。
+物理化した Metric View で、同じ成約率を求める2つの式はいつ一致するのでしょうか。商談を追加して手動更新する前に、全体の率を別々の SQL で照会すると25%と20%、同じ SELECT に並べると両方25%でした。5段先での集計や結合、定義変更など48ケースを扱い、このうちケース43の別利用者による照会は未確認です。
 
-![商談の例では元表の追記後、別々の SQL で25%と20%、同じ SELECT で両方25%。顧客単位の25%は別データ。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/01-overview.png)
+![商談の例では元表の追記後、別々の SQL で25%と20%、同じ SELECT で両方25%。顧客単位の25%は別データ。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/01-overview.png)
 
 図1　同じ孫のビューでも、全体の成約率をどう照会するかで、実行計画の読み取り先が変わりました。
 
@@ -103,7 +103,7 @@ Databricks on AWS の Serverless SQL Warehouse（2X-Small、DBSQL 2026.49）を�
 
 公式資料が説明する Composability には、同じ Metric View 内で先に定義した項目を参照する方法と、別の Metric View を source に指定してその項目を参照する方法があります。以降は、参照元を親、その親を使うビューを子、さらに子を使うビューを孫と呼びます。テーブル直上を0段とし、ビュー間の参照を1回たどると1段です。
 
-初回724件と追加328件を48ケースに整理し、さらに258件の SQL 実行記録を加えました。合計1,310件には、作成、照会、再試行、意図したエラー、件数制限で失敗した操作も含みます。メタストアの件数制限に達したため、追加試験の一部は同一セッション内の一時 Metric View で行いました。
+初回724件と、その後の328件、258件、62件の SQL 実行記録を48ケースに整理しました。合計1,372件には、作成、照会、再試行、意図したエラー、件数制限で失敗した操作も含みます。メタストアの件数制限に達したため、追加試験の一部は同一セッション内の一時 Metric View で行いました。
 
 掲載コードは実行した定義や照会の抜粋です。テーブル名などは例示用に置き換え、整形しています。掲載用に整理したコードの一括実行は試していません。
 
@@ -277,7 +277,7 @@ measures:
 
 一時ビューの0〜5段で、成約した顧客は全体でAだけ、顧客数は4人でした。5段目で地域別と総計を同時に返す ROLLUP でも、全体は25%です。地域別の人数を足すと2/5の40%、地域別の率を平均すると約41.67%になるため、このデータで違いを見分けられます。
 
-![商談は東1/1、西1/9、全体2/10。顧客は東1/2、西1/3、全体1/4。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/02-rates.png)
+![商談は東1/1、西1/9、全体2/10。顧客は東1/2、西1/3、全体1/4。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/02-rates.png)
 
 図2　顧客単位の全体集計では、東西のAを1人として数えました。
 
@@ -366,7 +366,7 @@ FROM demo.retail.rate_mat;
 
 一方、この2式に region を加えて地域別に集計すると、物理化先が選ばれ、東は両列とも更新前の100%でした。2式が一致することだけでは、元表の最新値を読んだかどうかは分かりません。
 
-![全体の成約率は追記後に別々の照会で25%と20%、削除後は20%と25%。同時に照会するとそれぞれ両方25%、両方20%。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/03-freshness.png)
+![全体の成約率は追記後に別々の照会で25%と20%、削除後は20%と25%。同時に照会するとそれぞれ両方25%、両方20%。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/03-freshness.png)
 
 図3　元表への追記後と削除後では、物理化先が古いままのときに生じる差の向きが逆転しました。
 
@@ -436,7 +436,7 @@ measures:
     expr: MEASURE(source.revenue) / NULLIF(MEASURE(source.plan), 0)
 ```
 
-![売上4行と予算3行を商品×月の4行にまとめると全体180/200、1月130/200。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/04-star.png)
+![売上4行と予算3行を商品×月の4行にまとめると全体180/200、1月130/200。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/04-star.png)
 
 図4　商品と月の組み合わせを先にそろえると、明細の数に応じて予算が重複する問題を避けられました。
 
@@ -480,13 +480,13 @@ Tea の1月の予算120を70と50に分けた場合、明細の直接結合は�
 
 別の試行で、商品IDが1、月IDが NULL の売上30と予算40を追加しました。普通の等値結合では NULL 同士は一致しません。事前集約した側には売上だけの行と予算だけの行が残り、論理スター側では結合後の COALESCE と GROUP BY ALL を通した結果、売上30と予算40が1行にまとまりました。
 
-![月NULLを追加すると事前集約6行と論理スター5行。月の比較をNULL安全等価にすると両方5行。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/05-keys.png)
+![月NULLを追加すると事前集約6行と論理スター5行。月の比較をNULL安全等価にすると両方5行。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/05-keys.png)
 
 図5　月が NULL の売上と予算を加えると、達成率は両方式とも210/240で87.5%でしたが、商品と月をキーにした行数は異なりました。
 
-通常の等値結合では、事前集約側にだけある行が2行、論理スター側にだけある行が1行でした。商品と月のディメンションを結合しても件数差は残りました。
+各方式で月IDを通常の等値条件で結合し、その結果を比較すると、事前集約側にだけある行が2行、論理スター側にだけある行が1行でした。商品と月のディメンションを結合しても件数差は残りました。
 
-比較条件を両方式でそろえ、重複行も数える EXCEPT ALL を両方向に実行し直しました。月の比較を `a.period_id <=> b.period_id` にすると、どちらも5行で、両方向とも差分0行です。両方式で NULL をデータにない −1 に置き換えた場合も、両方向とも0行でした。
+比較条件を両方式でそろえ、重複行も数える EXCEPT ALL を両方向に実行し直しました。月の比較を `a.period_id <=> b.period_id` にすると、どちらも5行で、両方向とも差分0行です。両方式の結合条件の中だけで月IDの NULL をデータにない −1 に置き換えた場合も、両方向とも差分0行でした。出力の月IDは NULL のままです。
 
 不明な月が同一期間とは限りません。月の不明なデータをまとめてよいかは、結合の条件を選ぶ前に確認します。
 
@@ -550,7 +550,7 @@ joins:
 
 ここで、1対多の有無と集計対象を分けて確かめました。商品だけ、商品と売上、商品と売上・予算の3通りの親を作り、いずれも商品数を `COUNT(*)` で定義しました。子で商品名と商品数だけを明示した場合も、親の項目を一括で取り込んだ場合も、総計は3でした。
 
-売上を含む2通りでは、それぞれ一括指定で作った子に対して、照会するメジャーだけを変えました。次は売上と予算の2枝を持つ場合です。
+売上を含む2通りでは、それぞれ一括指定で作った子に対して、照会するメジャーだけを変えました。次は売上と予算の2枝を持つ場合です。子の two_all で、商品数を items、売上を amt、予算を tgt と呼びます。
 
 ```sql
 SELECT MEASURE(items) FROM two_all;
@@ -560,7 +560,23 @@ SELECT MEASURE(items) FROM two_all;
 SELECT MEASURE(amt) FROM two_all;
 ```
 
-商品数は3、売上は内部エラーです。1枝でも同じ結果でした。この条件では、子でどのメジャーを照会するかによって成否が分かれました。
+商品数は3、売上は内部エラーです。1枝でも同じ結果でした。では、もう一方の枝にある予算はどうでしょうか。
+
+```sql
+SELECT MEASURE(tgt) FROM two_all;
+```
+
+予算も同じ内部エラーでした。親からは総計200を取得でき、子でも商品別なら Coffee 60、Juice 20、Tea 120 が返りました。子で ROLLUP を使うと、この3行と総計200の行を一緒に取得できました。
+
+次に、同じ2枝の親にメジャーを追加しました。子は全メジャーを取り込み、商品名のフィールドを残す場合とフィールドを1つも定義しない場合を比べました。次の図は、各メジャーの総計を1つずつ照会した結果です。
+
+![親とフィールドなしの子は8指標とも成功。商品名を残した子は商品数と商品表のID合計が成功し、結合先を集計する6指標は内部エラー。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/06-joins.png)
+
+図6　商品名を残した子では、同じ SUM でも、商品表と結合先のどちらの列を参照するかで結果が分かれました。
+
+例えば、親で定義した `SUM(source.item_id)` は商品名を残した子からも6を取得できましたが、`SUM(s.item_id)` と `SUM(b.item_id)` は内部エラーになりました。ID の合計は参照先を変えるための対照です。
+
+`COUNT(*)` は3を返しましたが、結合先の金額が NULL でない行を数える `COUNT(s.amount)` と `COUNT(b.target)` は内部エラーでした。今回の8指標では、集計関数の種類よりも、集計する列がどの表にあるかで成否が分かれました。
 
 <a id="case-24" name="case-24"></a>
 
@@ -578,11 +594,9 @@ GROUP BY ROLLUP(item)
 ORDER BY 1;
 ```
 
-![商品列ありで商品数の総計は3、売上の総計は内部エラー。列を省くかROLLUPを使うと売上180。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/06-joins.png)
+この例の子 schild では、予算メジャーの名前は target です。GROUPING(item) が1の行に、全体の売上180、予算200、達成率90%が入りました。
 
-図6　GROUPING(item) が1の行に、全体の売上180、予算200、達成率90%が入りました。
-
-総計だけを SQL で抽出する試みは、HAVING で名前解決や GROUPING のエラー、外側の WHERE で内部エラーになりました。商品ごとの集計を外側で合計する試みも失敗しました。今回の回避例は一時ビューでの観測です。永続ビューで同じ事象が起きるか、内部の原因が何かは未確認です。
+総計だけを SQL で抽出する試みは、HAVING で名前解決や GROUPING のエラー、外側の WHERE で内部エラーになりました。商品ごとの集計を外側で合計する試みも失敗しました。ケース23〜24は一時ビューでの観測です。永続ビューでも比較を試みましたが、スキーマとメタストアの件数上限により親を作成できませんでした。永続ビューでの再現性と内部エラーの原因は未確認です。
 
 <a id="case-25" name="case-25"></a>
 
@@ -672,7 +686,7 @@ measures:
       exclude: [region]
 ```
 
-![東に限定したWHEREでは分母7、顧客1のWHEREでは分母3、子のfilterで東に限定すると分母2。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/07-lod.png)
+![東に限定したWHEREでは分母7、顧客1のWHEREでは分母3、子のfilterで東に限定すると分母2。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/07-lod.png)
 
 図7　同じ東の売上2でも、どの列をどこで絞るかで構成比が変わりました。
 
@@ -734,7 +748,7 @@ measures:
 
 次に一時ビューで、子の列の指定方法だけを変えました。子は両列を一括指定、同じ両列を明示、extra だけを明示の3種類です。それぞれの孫が子の extra だけを参照します。
 
-![親からsales_amtを削除すると一括指定だけが子と孫で失敗。両列を明示した場合もextraのみ明示した場合も1,007。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/08-change.png)
+![親からsales_amtを削除すると一括指定だけが子と孫で失敗。両列を明示した場合もextraのみ明示した場合も1,007。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/08-change.png)
 
 図8　同じ2列を公開していた子でも、一括指定か明示指定かで、残ったメジャーを照会できるかが変わりました。
 
@@ -754,7 +768,7 @@ A を参照する B を作り、A の source を B に変更する置換を試�
 
 ### 38　ALTER VIEW で変更と復元を行い、ID・所有者・権限を確認する
 
-正常な定義変更を別のペアで試しました。所有者本人への明示的な SELECT 付与を加え、親の式の末尾を「＋1」から「＋2」に変え、再び「＋1」に戻しました。
+ケース37で正常な置換を試したペアを再び使い、今度は ALTER VIEW で親の定義を変更しました。所有者本人への明示的な SELECT 付与を加え、親の式の末尾を「＋1」から「＋2」に変え、再び「＋1」に戻しました。
 
 子の値は9、10、9と変化しました。Unity Catalog の table_id と所有者は同じで、明示的な SELECT も変更・復元の両方で残りました。試験用の付与を外し、元の定義との一致、付与0件、子の値9を確認しました。これは正常な ALTER VIEW の結果で、ケース37の循環置換とは条件が異なります。
 
@@ -838,7 +852,7 @@ BI ツールでも、地域別の率を受け取ってから総計を作る場�
 
 ### 43　孫だけを共有した利用者も照会できるか
 
-今回の環境では結論を出せませんでした。接続主体は管理者で、元表からひ孫までの所有者でもありました。所有者、SHOW GRANTS、ひ孫の照会は確認しましたが、最終段だけを読める利用者の条件を満たしていません。
+今回の環境では結論を出せませんでした。接続主体は管理者で、元表からひ孫までの所有者でもありました。所有者と SHOW GRANTS を確認し、ひ孫を照会しました。再試験でも、元表を直接集計した成約率と孫の成約率はどちらも20%でした。どちらの照会も所有者本人が実行したため、孫だけを共有された別の利用者が読めるかは判定できません。
 
 公式の管理資料では、元表へのアクセス権はビュー所有者に基づき、元表の行フィルターや列マスクなどは照会者の識別情報に基づいて評価されます。実際の共有前には、カタログ・スキーマ・計算環境の利用条件をそろえ、最終段を読める人と読めない人で、元表への直接アクセスと最終段の結果をそれぞれ確認する必要があります。
 
@@ -880,7 +894,7 @@ measures:
 
 ### 47　独立した式を並べる場合と、直前の式を2回参照する場合
 
-初回は、ビューの作成と照会を各1回測りました。2,001個のメジャーを直列に参照する定義は作成96.42秒、最後の値の照会27.42秒でした。同じ数の独立した式を並べ、各式で元の合計に対応する番号を足すと、作成2.52秒、最後の値の照会1.72秒でした。どちらの結果も2,007です。
+初回は、ビューの作成と照会を各1回測りました。後から実行履歴を照合し、次の2件の照会はいずれも結果キャッシュを使っていなかったと確認しました。2,001個のメジャーを直列に参照する定義は作成96.42秒、最後の値の照会27.42秒でした。同じ数の独立した式を並べ、各式で元の合計に対応する番号を足すと、作成2.52秒、最後の値の照会1.72秒でした。どちらの結果も2,007です。
 
 次に、作成済みの2つのビューで最後のメジャーを照会しました。SQL Connector で結果キャッシュを無効にし、実行順を入れ替えながら各5回測りました。10回とも結果は2,007で、Query History でも結果キャッシュは不使用でした。照会時間の中央値は直列で26.507秒、独立した式で1.412秒でした。
 
@@ -898,7 +912,7 @@ SELECT MEASURE(m2000) FROM demo.retail.width2000;
 SELECT MEASURE(m2000) + 1 FROM demo.retail.chain2000;
 ```
 
-この SQL は、SQL Connector で最初に試したときに `StackOverflowError` となりました。同じ SQL を Statement Execution API で実行したときも、SQL Connector で再試行したときも2,008でした。成功した両方の照会で結果キャッシュは使われていません。1,500段の直列参照に1を足した結果は1,508です。エラーが起きる条件は特定できませんでした。
+この SQL は、SQL Connector で最初に試したときに `StackOverflowError` となりました。同じ SQL を Statement Execution API で実行したときも、SQL Connector で再試行したときも2,008でした。成功した両方の照会で結果キャッシュは使われていません。別の1,500段の直列参照では、1を足す照会が成功し、1,508を返しました。エラーが起きる条件は特定できませんでした。
 
 なお、API で加算せずに最後のメジャーだけを再照会したときは、直列・独立の両方で結果キャッシュが使われました。これら2件は上の中央値に含めていません。
 
@@ -914,19 +928,21 @@ SELECT MEASURE(m2000) + 1 FROM demo.retail.chain2000;
 
 5段は結果キャッシュを無効にし、明示指定は0.349〜0.542秒、一括指定は0.474〜0.639秒でした。11段は明示指定0.94〜1.17秒、一括指定7.19〜8.28秒でした。
 
-どの段数でも式に試行番号を加えましたが、8・10・11段の API の記録からは、結果キャッシュが無効だったかを確認できません。そこで、4つの段数すべてを同じ SQL Connector のセッションで測り直しました。
+どの段数でも式に試行番号を加えました。8・10・11段の API での測定は、結果キャッシュを無効にする設定だったかは不明ですが、後で履歴を照合すると18件すべてが結果キャッシュを使っていませんでした。接続方法と試行回数をそろえるため、4つの段数すべてを同じ SQL Connector のセッションで測り直しました。
 
 各方式を5回ずつ実行し、試行ごとに先に実行する方式を入れ替えました。同じ段数と試行番号の組み合わせでは、結果がすべて一致しました。Query History で40件すべてが `result_from_cache = false` でした。
 
-![再測定した明示指定と一括指定の中央値は、5段0.432秒と0.491秒、8段0.455秒と1.099秒、10段0.513秒と3.802秒、11段0.734秒と6.982秒。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/11c64cfb75b94a2d0ff33ed8894e122808f0380c/articles/note/2026/202612/metric-views-composability/images/09-times.png)
+![再測定した明示指定と一括指定の中央値は、5段0.432秒と0.491秒、8段0.455秒と1.099秒、10段0.513秒と3.802秒、11段0.734秒と6.982秒。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/09-times.png)
 
 図9　同じ SQL Connector で各5回測った結果です。11段では中央値に約6.25秒の差がありました。
 
-11段の明示指定は0.457〜0.986秒、一括指定は5.816〜7.235秒でした。5段では明示指定の初回が3.392秒に延び、一括指定より時間がかかった試行もあります。いずれもクライアントで測った時間で、通信や待ち時間を含みます。
+再測定では、11段の明示指定は0.457〜0.986秒、一括指定は5.816〜7.235秒でした。5段では明示指定の初回が3.392秒に延び、一括指定より時間がかかった試行もあります。いずれもクライアントで測った時間で、通信や待ち時間を含みます。
 
 各段でメジャーを1つずつ増やす別の12段の試験では、全列を明示すると1.15秒、メジャーだけ一括指定すると12.37秒、フィールドもメジャーも一括指定すると12.87秒でした。結果はどれも85です。
 
 列数を抑えた対照でも、12段でフィールドを一括指定しメジャーを1つに絞ると13.54秒、列を増やさず一括で参照し続けると13.78秒、EXCEPT で前段メジャーを除いて入れ替えると13.48秒でした。フィールドを地域1列に絞って一括指定した11段でも7.21秒です。これらは各1回の観測です。列数を固定しても長い照会時間を観測しました。実行エンジン内部の原因や他の環境での倍率は未確認です。
+
+今回は、ケース47の初回照会2件、ケース48の API での反復測定18件、末尾の単発測定7件を `system.query.history` と照合しました。実行者、実行時間帯、前後の空白を除いた SQL 全文でそれぞれ1件に特定でき、27件すべてが `from_result_cache = false` でした。これは結果キャッシュについての確認です。データの読み取りに使われるキャッシュの影響は切り分けていません。
 
 ## 設計時に確認したいこと
 
