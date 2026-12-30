@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks Metric Viewsで3NFのまま分析できるか？ 請求額が250から500に倍増した理由](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-views-3nf/) <!-- 受注から入金消込までの15表を使い、請求額が倍増する原因と、Relationships を外したときの売掛残を検証しました。 --> |
 | 2026年12月 | Databricks | [SCD Type 2 に対する Metric View のリレーションシップ](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/scd2-metric-view-relationships/) <!-- Genie が注文時点の顧客ランクをどう集計するか、関係の登録有無と終了日時が NULL の履歴の扱いを変えて11回検証しました。 --> |
 | 2026年12月 | Databricks | [Databricks で Terraform State をどこに保存する？ Workspace Files と Volumes で3通りを検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/databricks-terraform-state/) <!-- Volumes への直接保存で apply が失敗してもファイルは残りました。初回の読み戻しと更新時の再書き込みを切り分け、コピー方式と比較しました。 --> |
 | 2026年12月 | Databricks | [Databricks Metric Views の Composability を48ケースで徹底検証　同じ成約率が25%と20%に分かれた理由](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-views-composability/) <!-- 成約率を5段先で計算し、物理化後の鮮度、複数ファクトの結合、定義変更の影響を48ケースで検証しました。 --> |
