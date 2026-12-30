@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [受付4件、来場者は何人？ DatabricksのGenie OneにUnity Catalog Pagesの定義を読んでもらった](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/genie-one-pages/) <!-- 同じ受付4件に「4名」と「2〜3人」の回答が返る理由を、Genie Oneの引用先と実行SQLで調べました。 --> |
 | 2026年12月 | Databricks | [[文章改善版]Databricks AI/BI Dashboard で SQL は 250、画面は 100。再読み込みと Refresh の違いを試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-cache-revised/) <!-- SQL は 250、画面は 100 のままだった理由を、手動更新とスケジュール更新の実測から簡潔に解説します。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI Dashboard で SQL は 250、画面は 100。再読み込みと Refresh の違いを試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-cache/) <!-- Delta テーブルの更新後に残った旧値を手動更新と Schedules で追い、SQL の結果キャッシュとの違いを確かめました。 --> |
 | 2026年12月 | Databricks | [Databricks SQL の ORDER BY ALL は列を入れ替えるとどう変わる？ 6行で試す全列ソート](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/order-by-all/) <!-- 同じ6行で SELECT の先頭列だけを変更し、並び順が変わる理由と SORT BY との違いを調べました。 --> |
