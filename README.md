@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks AI/BI で Refresh しても売上は 250K。100万行を物理化して JOIN と更新時刻を調べた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-materialization/) <!-- 売上を 750K に変更しても画面は 250K のまま。物理化の有無で JOIN と表示の更新時刻がどう変わるかを調べました。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI で合計は350、内訳は古いまま。Metric View と直接 JOIN で更新を比べる](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-view-dashboard-cache/) <!-- 売上金額と商品カテゴリを順に変え、Ctrl+R と Refresh で表示値と SQL の実行件数を比べました。 --> |
 | 2026年12月 | Databricks | [Databricks Genie One はメモリに保存したドメインを別チャットでも優先する？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/genie-one-memory/) <!-- 営業と財務で定義の違う「売上」を別チャットで質問。既定を伝えた場合と保存を依頼した場合で、どちらの表を使ったかを比べました。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI ダッシュボードでフィルターを戻すと追加 SQL は0件。10万行と100 MB の境界を試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-filter-cache/) <!-- 8種類のデータセットで A → C → A と選択。集計 SQL が5件、5件、0件と変化した理由を実行履歴から考えます。 --> |
