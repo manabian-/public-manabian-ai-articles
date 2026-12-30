@@ -14,13 +14,13 @@
 
 物理化した Metric View で、同じ成約率を求める2つの式はいつ一致するのでしょうか。商談を追加して手動更新する前に、全体の率を別々の SQL で照会すると25%と20%、同じ SELECT に並べると両方25%でした。5段先での集計や結合、定義変更など48ケースを扱い、このうちケース43の別利用者による照会は未確認です。
 
-![商談の例では元表の追記後、別々の SQL で25%と20%、同じ SELECT で両方25%。顧客単位の25%は別データ。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/01-overview.png)
+![商談の例では元表の追記後、別々の SQL で25%と20%、同じ SELECT で両方25%。顧客単位の25%は別データ。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/01-overview.png)
 
 図1　同じ孫のビューでも、全体の成約率をどう照会するかで、実行計画の読み取り先が変わりました。
 
 ## 検証ケース別の目次
 
-同じ成約率が分かれた場面はケース13、売上と予算の組み合わせは16、1対多のエラーと回避例は23〜24、参照の深さは44〜45から読めます。
+同じ成約率が分かれた場面はケース13、売上と予算の組み合わせは16、1対多のエラーと回避例は23〜24、パラメーター付きの子と孫は39〜40、参照の深さは44〜45から読めます。
 
 **A　同じ定義の中で、どの名前を参照できるか**
 
@@ -84,7 +84,7 @@
 **H　パラメーター、メタデータ、BI と権限**
 
 - [39　親子のパラメーター名をそろえると値が渡るか](#case-39)
-- [40　子の SQL から親に引数を渡す、物理化を設定する](#case-40)
+- [40　1対多の親からパラメーター付きの子・孫を作れるか](#case-40)
 - [41　説明、表示名、同義語と自動の列名を確認する](#case-41)
 - [42　BI 互換モードで SUM、AVG、SELECT * を試す](#case-42)
 - [43　孫だけを共有した利用者も照会できるか](#case-43)
@@ -103,7 +103,7 @@ Databricks on AWS の Serverless SQL Warehouse（2X-Small、DBSQL 2026.49）を�
 
 公式資料が説明する Composability には、同じ Metric View 内で先に定義した項目を参照する方法と、別の Metric View を source に指定してその項目を参照する方法があります。以降は、参照元を親、その親を使うビューを子、さらに子を使うビューを孫と呼びます。テーブル直上を0段とし、ビュー間の参照を1回たどると1段です。
 
-初回724件と、その後の328件、258件、62件の SQL 実行記録を48ケースに整理しました。合計1,372件には、作成、照会、再試行、意図したエラー、件数制限で失敗した操作も含みます。メタストアの件数制限に達したため、追加試験の一部は同一セッション内の一時 Metric View で行いました。
+これまでの1,372件にパラメーター関連の65件を加え、SQL の実行記録を48ケースに整理しました。合計1,437件には、作成、照会、再試行、意図したエラー、件数制限で失敗した操作も含みます。メタストアの件数制限に達したため、追加試験の一部は同一セッション内の一時 Metric View で行いました。
 
 掲載コードは実行した定義や照会の抜粋です。テーブル名などは例示用に置き換え、整形しています。掲載用に整理したコードの一括実行は試していません。
 
@@ -277,7 +277,7 @@ measures:
 
 一時ビューの0〜5段で、成約した顧客は全体でAだけ、顧客数は4人でした。5段目で地域別と総計を同時に返す ROLLUP でも、全体は25%です。地域別の人数を足すと2/5の40%、地域別の率を平均すると約41.67%になるため、このデータで違いを見分けられます。
 
-![商談は東1/1、西1/9、全体2/10。顧客は東1/2、西1/3、全体1/4。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/02-rates.png)
+![商談は東1/1、西1/9、全体2/10。顧客は東1/2、西1/3、全体1/4。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/02-rates.png)
 
 図2　顧客単位の全体集計では、東西のAを1人として数えました。
 
@@ -366,7 +366,7 @@ FROM demo.retail.rate_mat;
 
 一方、この2式に region を加えて地域別に集計すると、物理化先が選ばれ、東は両列とも更新前の100%でした。2式が一致することだけでは、元表の最新値を読んだかどうかは分かりません。
 
-![全体の成約率は追記後に別々の照会で25%と20%、削除後は20%と25%。同時に照会するとそれぞれ両方25%、両方20%。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/03-freshness.png)
+![全体の成約率は追記後に別々の照会で25%と20%、削除後は20%と25%。同時に照会するとそれぞれ両方25%、両方20%。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/03-freshness.png)
 
 図3　元表への追記後と削除後では、物理化先が古いままのときに生じる差の向きが逆転しました。
 
@@ -436,7 +436,7 @@ measures:
     expr: MEASURE(source.revenue) / NULLIF(MEASURE(source.plan), 0)
 ```
 
-![売上4行と予算3行を商品×月の4行にまとめると全体180/200、1月130/200。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/04-star.png)
+![売上4行と予算3行を商品×月の4行にまとめると全体180/200、1月130/200。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/04-star.png)
 
 図4　商品と月の組み合わせを先にそろえると、明細の数に応じて予算が重複する問題を避けられました。
 
@@ -480,7 +480,7 @@ Tea の1月の予算120を70と50に分けた場合、明細の直接結合は�
 
 別の試行で、商品IDが1、月IDが NULL の売上30と予算40を追加しました。普通の等値結合では NULL 同士は一致しません。事前集約した側には売上だけの行と予算だけの行が残り、論理スター側では結合後の COALESCE と GROUP BY ALL を通した結果、売上30と予算40が1行にまとまりました。
 
-![月NULLを追加すると事前集約6行と論理スター5行。月の比較をNULL安全等価にすると両方5行。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/05-keys.png)
+![月NULLを追加すると事前集約6行と論理スター5行。月の比較をNULL安全等価にすると両方5行。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/05-keys.png)
 
 図5　月が NULL の売上と予算を加えると、達成率は両方式とも210/240で87.5%でしたが、商品と月をキーにした行数は異なりました。
 
@@ -570,7 +570,7 @@ SELECT MEASURE(tgt) FROM two_all;
 
 次に、同じ2枝の親にメジャーを追加しました。子は全メジャーを取り込み、商品名のフィールドを残す場合とフィールドを1つも定義しない場合を比べました。次の図は、各メジャーの総計を1つずつ照会した結果です。
 
-![親とフィールドなしの子は8指標とも成功。商品名を残した子は商品数と商品表のID合計が成功し、結合先を集計する6指標は内部エラー。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/06-joins.png)
+![親とフィールドなしの子は8指標とも成功。商品名を残した子は商品数と商品表のID合計が成功し、結合先を集計する6指標は内部エラー。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/06-joins.png)
 
 図6　商品名を残した子では、同じ SUM でも、商品表と結合先のどちらの列を参照するかで結果が分かれました。
 
@@ -686,7 +686,7 @@ measures:
       exclude: [region]
 ```
 
-![東に限定したWHEREでは分母7、顧客1のWHEREでは分母3、子のfilterで東に限定すると分母2。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/07-lod.png)
+![東に限定したWHEREでは分母7、顧客1のWHEREでは分母3、子のfilterで東に限定すると分母2。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/07-lod.png)
 
 図7　同じ東の売上2でも、どの列をどこで絞るかで構成比が変わりました。
 
@@ -748,7 +748,7 @@ measures:
 
 次に一時ビューで、子の列の指定方法だけを変えました。子は両列を一括指定、同じ両列を明示、extra だけを明示の3種類です。それぞれの孫が子の extra だけを参照します。
 
-![親からsales_amtを削除すると一括指定だけが子と孫で失敗。両列を明示した場合もextraのみ明示した場合も1,007。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/08-change.png)
+![親からsales_amtを削除すると一括指定だけが子と孫で失敗。両列を明示した場合もextraのみ明示した場合も1,007。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/08-change.png)
 
 図8　同じ2列を公開していた子でも、一括指定か明示指定かで、残ったメジャーを照会できるかが変わりました。
 
@@ -784,25 +784,102 @@ A を参照する B を作り、A の source を B に変更する置換を試�
 
 子にも同名の係数を定義して「親の結果＋子の係数」を求めると、既定値なら362、子に3を渡すと363です。親は既定の2を使い、子の3だけが加算されていました。
 
-<a id="case-40" name="case-40"></a>
+**親の計算にも係数を反映するには、子の source に SQL を書き、親の引数として渡します。** 同じ係数3でも、子で親の結果に掛けると360×3で1,080、親へ渡すと180×3で540でした。
 
-### 40　子の SQL から親に引数を渡す、物理化を設定する
-
-子の source に親を呼び出す SQL を書くと、引数を渡せました。3を固定して呼び出すと540。次のように子の mult を渡すと、5を指定した結果は900です。
+子で掛ける場合は、親を直接参照しました。子の factor を省略すると、親の360に既定値2を掛けて720になります。
 
 ```yaml
 version: 1.1
-source: SELECT MEASURE(adjusted) AS x FROM demo.retail.param_base(mult)
+source: demo.retail.param_base
 parameters:
-  - name: mult
+  - name: factor
     data_type: INT
-    default: 4
+    default: 2
 measures:
-  - name: v
+  - name: scaled
+    expr: MEASURE(source.adjusted) * factor
+```
+
+親へ渡す場合は、次のように子の factor を親の呼び出しに使いました。既定値2で360、引数3で540になりました。
+
+```yaml
+version: 1.1
+source: SELECT MEASURE(adjusted) AS x FROM demo.retail.param_base(factor)
+parameters:
+  - name: factor
+    data_type: INT
+    default: 2
+measures:
+  - name: scaled
     expr: SUM(x)
 ```
 
-別に、パラメーターを定義したビューに materialization を設定すると、定義が拒否されました。公式のパラメーター資料にも、この組み合わせの制限が記載されています。
+親の引数を3に固定する別の定義では540でした。子のパラメーター名を mult に変え、親を `param_base(mult)` と呼び出す定義では、子に5を渡すと900になりました。
+
+<a id="case-40" name="case-40"></a>
+
+### 40　1対多の親からパラメーター付きの子・孫を作れるか
+
+**子も孫も作成できました。** ただし、売上と予算の総計を取得できるかは、途中の子が商品名を公開しているかによって変わりました。追加した子と孫はすべて一時 Metric View です。
+
+**係数をメジャーに使う**
+
+ケース22の親を parent_two とし、売上を amt、予算を tgt として公開しました。次の子ではフィールドを定義せず、両方のメジャーに同じ係数を掛けます。
+
+```sql
+CREATE TEMPORARY VIEW total_only WITH METRICS LANGUAGE YAML AS $$
+version: 1.1
+source: parent_two
+measures:
+  - name: scaled
+    expr: MEASURE(source.amt) * factor
+  - name: budget
+    expr: MEASURE(source.tgt) * factor
+parameters:
+  - name: factor
+    data_type: INT
+    default: 2
+$$;
+```
+
+```sql
+SELECT MEASURE(scaled), MEASURE(budget) FROM total_only;
+SELECT MEASURE(scaled), MEASURE(budget) FROM total_only(factor => 3);
+SELECT MEASURE(scaled), MEASURE(budget) FROM total_only(5);
+```
+
+親の売上は180、予算は200です。既定値2で360と400、名前付き引数3で540と600、位置指定の5で900と1,000が返りました。
+
+**孫で商品名を省けば総計を取得できるか**
+
+今度は親とパラメーター付きのビューの間に、親のメジャーをすべて取り込む子を挟みました。子が商品名も取り込む場合と、メジャーだけを取り込む場合を比べました。係数を指定するのは照会先の孫です。
+
+![係数3で子と孫の5構成を比較。商品名を子に残すと孫で省いても総計は内部エラー。両方で省くと売上540、予算600。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/09-parameters.png)
+
+図9　孫の定義だけを変えても、途中の子に商品名が残っていると総計を取得できませんでした。
+
+子に商品名を残して孫で省いた場合、総計だけを照会すると、ケース23と同じ `LateralColumnAliasReference` を含む `INTERNAL_ERROR` になりました。子と孫の両方で商品名を省き、孫に係数3を渡すと、売上の総計は540、予算の総計は600でした。
+
+商品名を残す場合は、ケース24と同様に ROLLUP で商品別の行と総計を一緒に取得できました。次は子と孫の両方に商品名を残した例です。孫の next_item は total_only の source をケース23の two_all に変え、fields に `expr: source.*` を加えた定義です。
+
+```sql
+SELECT item, GROUPING(item), MEASURE(scaled), MEASURE(budget)
+FROM next_item(factor => 3)
+GROUP BY ROLLUP(item)
+ORDER BY item;
+```
+
+Tea は450と360、Coffee は90と180、Juice は NULL と60です。GROUPING(item) が1の行に総計540と600が入りました。パラメーターを使わないケース23でも同じエラーを確認しており、パラメーター固有の現象とは判断できません。
+
+**商品名をフィルターに使う**
+
+別の子では商品名を出力せず、親の商品名を `filter: source.item = product` で絞り込みました。文字列パラメーター product の既定値 Tea では売上150、位置指定の Coffee では30、名前付きで指定した Juice では NULL でした。
+
+**物理化したビューを親に使う**
+
+ケース11で物理化した rate_mat を source にして、子で `MEASURE(source.rate) * factor` を定義できました。元の成約率20%に対し、既定値2で40%、引数3で約60%でした。この試験では物理化先が実際に読み取られたかは確認していません。
+
+一方、パラメーターを定義したビュー自体に materialization を設定した試行では、定義が拒否されました。公式のパラメーター資料にも、この組み合わせの制限が記載されています。
 
 <a id="case-41" name="case-41"></a>
 
@@ -932,9 +1009,9 @@ SELECT MEASURE(m2000) + 1 FROM demo.retail.chain2000;
 
 各方式を5回ずつ実行し、試行ごとに先に実行する方式を入れ替えました。同じ段数と試行番号の組み合わせでは、結果がすべて一致しました。Query History で40件すべてが `result_from_cache = false` でした。
 
-![再測定した明示指定と一括指定の中央値は、5段0.432秒と0.491秒、8段0.455秒と1.099秒、10段0.513秒と3.802秒、11段0.734秒と6.982秒。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f7510ff4b4c8ca85d79ded7e65281e9b4ef72d32/articles/note/2026/202612/metric-views-composability/images/09-times.png)
+![再測定した明示指定と一括指定の中央値は、5段0.432秒と0.491秒、8段0.455秒と1.099秒、10段0.513秒と3.802秒、11段0.734秒と6.982秒。](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/f27e18055b3f158722b36ae68510890c0f3db433/articles/note/2026/202612/metric-views-composability/images/09-times.png)
 
-図9　同じ SQL Connector で各5回測った結果です。11段では中央値に約6.25秒の差がありました。
+図10　同じ SQL Connector で各5回測った結果です。11段では中央値に約6.25秒の差がありました。
 
 再測定では、11段の明示指定は0.457〜0.986秒、一括指定は5.816〜7.235秒でした。5段では明示指定の初回が3.392秒に延び、一括指定より時間がかかった試行もあります。いずれもクライアントで測った時間で、通信や待ち時間を含みます。
 
