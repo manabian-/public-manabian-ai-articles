@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks の Genie One で AI/BI ダッシュボードを探す　リンクを押すと会話の横にグラフが開いた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/genie-one-dashboard/) <!-- 日本語の集計条件で既存のダッシュボードを探し、回答のリンクを押した後の画面と、追加の質問で動いた SQL を確認しました。 --> |
 | 2026年12月 | Databricks | [受付4件、来場者は何人？ DatabricksのGenie OneにUnity Catalog Pagesの定義を読んでもらった](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/genie-one-pages/) <!-- 同じ受付4件に「4名」と「2〜3人」の回答が返る理由を、Genie Oneの引用先と実行SQLで調べました。 --> |
 | 2026年12月 | Databricks | [[文章改善版]Databricks AI/BI Dashboard で SQL は 250、画面は 100。再読み込みと Refresh の違いを試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-cache-revised/) <!-- SQL は 250、画面は 100 のままだった理由を、手動更新とスケジュール更新の実測から簡潔に解説します。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI Dashboard で SQL は 250、画面は 100。再読み込みと Refresh の違いを試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-cache/) <!-- Delta テーブルの更新後に残った旧値を手動更新と Schedules で追い、SQL の結果キャッシュとの違いを確かめました。 --> |
