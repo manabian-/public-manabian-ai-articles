@@ -80,8 +80,8 @@ article svg{background:#fff;color:#15314a;color-scheme:light}
 <p>この条件で復元を試す場合は、原本を別に保管し、作業用に <code>staged.tfstate</code> などの別名を使います。<code>init</code> 後に期待する State を読めなければ、<code>apply</code> に進みません。</p>
 <h2>ジョブの成功表示だけでは判断できない</h2>
 <p>今回の検証用ノートブックは、各方式のエラーを記録して次の試験に進む作りです。ジョブ全体が成功と表示されても、個々の <code>apply</code> が失敗したケースがあります。</p>
-<p><strong>コピー失敗の試験</strong>　ローカルで <code>third</code> への更新に成功した後、Volumes の存在しない親ディレクトリに書き込むと、コピーが失敗しました。<code>errored.tfstate</code> は生成されず、元の保存先は <code>second</code> のままでした。ローカルの State を同じ Volume の別名に退避し、内容がバイト単位で一致することを確認しました。</p>
-<p><strong>運用上の提案</strong>　コピー先の照合が終わるまでローカルの State を残します。失敗時には再実行を止め、ローカルの State と、生成されていれば <code>errored.tfstate</code> を、正本を上書きせずにアクセス制限のある場所に保全します。Volume 全体が使えない場合やジョブが突然停止した場合の復旧は未検証です。</p>
+<p><strong>コピー失敗の試験</strong>　ローカルで <code>third</code> への更新に成功した後、正本とは別のパスを指定し、Volumes の存在しない親ディレクトリに書き込むと、コピーが失敗しました。<code>errored.tfstate</code> は生成されず、正本は書き込み対象外のため <code>second</code> のままでした。正本の上書き途中で失敗した場合に何が残るかは未検証です。ローカルの State を同じ Volume の別名に退避し、内容がバイト単位で一致することを確認しました。</p>
+<p><strong>運用上の提案</strong>　上書き前に正本のバックアップを別名で保存し、コピー先の照合が終わるまでローカルの State を残します。失敗時には再実行を止め、ローカルの State と、生成されていれば <code>errored.tfstate</code> を、正本を上書きせずにアクセス制限のある場所に保全します。Volume 全体が使えない場合やジョブが突然停止した場合の復旧は未検証です。</p>
 <p>複数のジョブが同じ State を更新する場合、コピー方式では取得から書き戻しまでを通して排他制御が必要です。Workspace Files への直接保存も、別ジョブとの同時更新は未検証です。</p>
 <h2>参考資料</h2>
 <p><a href="https://developer.hashicorp.com/terraform/language/state/sensitive-data">HashiCorp｜State と機密情報の取り扱い</a></p>
@@ -141,8 +141,8 @@ article svg{background:#fff;color:#15314a;color-scheme:light}
 <p>この条件で復元を試す場合は、原本を別に保管し、作業用に <code>staged.tfstate</code> などの別名を使います。<code>init</code> 後に期待する State を読めなければ、<code>apply</code> に進みません。</p>
 <h2>ジョブの成功表示だけでは判断できない</h2>
 <p>今回の検証用ノートブックは、各方式のエラーを記録して次の試験に進む作りです。ジョブ全体が成功と表示されても、個々の <code>apply</code> が失敗したケースがあります。</p>
-<p><strong>コピー失敗の試験</strong>　ローカルで <code>third</code> への更新に成功した後、Volumes の存在しない親ディレクトリに書き込むと、コピーが失敗しました。<code>errored.tfstate</code> は生成されず、元の保存先は <code>second</code> のままでした。ローカルの State を同じ Volume の別名に退避し、内容がバイト単位で一致することを確認しました。</p>
-<p><strong>運用上の提案</strong>　コピー先の照合が終わるまでローカルの State を残します。失敗時には再実行を止め、ローカルの State と、生成されていれば <code>errored.tfstate</code> を、正本を上書きせずにアクセス制限のある場所に保全します。Volume 全体が使えない場合やジョブが突然停止した場合の復旧は未検証です。</p>
+<p><strong>コピー失敗の試験</strong>　ローカルで <code>third</code> への更新に成功した後、正本とは別のパスを指定し、Volumes の存在しない親ディレクトリに書き込むと、コピーが失敗しました。<code>errored.tfstate</code> は生成されず、正本は書き込み対象外のため <code>second</code> のままでした。正本の上書き途中で失敗した場合に何が残るかは未検証です。ローカルの State を同じ Volume の別名に退避し、内容がバイト単位で一致することを確認しました。</p>
+<p><strong>運用上の提案</strong>　上書き前に正本のバックアップを別名で保存し、コピー先の照合が終わるまでローカルの State を残します。失敗時には再実行を止め、ローカルの State と、生成されていれば <code>errored.tfstate</code> を、正本を上書きせずにアクセス制限のある場所に保全します。Volume 全体が使えない場合やジョブが突然停止した場合の復旧は未検証です。</p>
 <p>複数のジョブが同じ State を更新する場合、コピー方式では取得から書き戻しまでを通して排他制御が必要です。Workspace Files への直接保存も、別ジョブとの同時更新は未検証です。</p>
 <h2>参考資料</h2>
 <p><a href="https://developer.hashicorp.com/terraform/language/state/sensitive-data">HashiCorp｜State と機密情報の取り扱い</a></p>
