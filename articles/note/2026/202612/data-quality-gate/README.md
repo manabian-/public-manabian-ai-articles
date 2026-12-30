@@ -1,5 +1,5 @@
 ---
-render_with_liquid: false
+permalink: /articles/note/2026/202612/data-quality-gate/
 ---
 
 # 10行に違反が5件、不良率は40%？ Databricks SQL の count_if で後続処理を制御する
@@ -126,6 +126,8 @@ if row["decision"] == "PASS":
 
 2026年12月30日、Jobs API の単発実行で、判定用1件、If/else 条件4件、集計用4件の計9タスクを用意しました。判定タスク check で SQL の判定文字列を `dbutils.jobs.taskValues.set(key=key, value=status)` で渡します。
 
+<!-- {% raw %} -->
+
 たとえばキー p の場合、条件タスクで `{{tasks.check.values.p}}` と文字列 PASS を EQUAL_TO で比較し、その結果が true のときだけ集計タスクが動くようにしました。集計側は同じ条件で合成入力を再生成しています。
 
 単発実行のコンピュート種別と Spark の版は記録していません。次は送信した設定から p の依存関係を抜き出したものです。実行時には check と sum_p の notebook_task なども必要です。
@@ -147,6 +149,8 @@ if row["decision"] == "PASS":
   }
 ]
 ```
+
+<!-- {% endraw %} -->
 
 ![入力 / check の出力 / 後続タスクの実測。5 / 100 / PASS / SUCCESS、合計90。6 / 100 / WARN / SKIPPED、EXCLUDED。21 / 100 / FAIL / SKIPPED、EXCLUDED。0 / 0 / NO_DATA / SKIPPED、EXCLUDED](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/85e625119b684f5c858ffcb1043d42e5ceab3ce4/articles/note/2026/202612/data-quality-gate/images/04-table.png)
 
