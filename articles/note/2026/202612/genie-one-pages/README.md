@@ -2,6 +2,8 @@
 
 この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。
 
+本記事は、dltHubのAdrian Brudaru氏による「[Ontology for agents: turn LLM guesses into facts, inside your data pipeline](https://dlthub.com/blog/ontology-for-agents)」から着想を得ました。
+
 ## この記事の全体像
 
 受付4件から来場者数を尋ねると、DatabricksのGenie Oneは、根拠を求めた短い質問では3回とも「4名」、Unity Catalog Pagesの参照を指定した質問では3回とも「2〜3人、未確認1件」と答えました。Pageの下書きを所有するアカウントで検証し、回答の引用先とSQLから、何を数えたのかを確かめます。
