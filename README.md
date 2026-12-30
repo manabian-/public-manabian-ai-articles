@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks Metric Views の Composability を48ケースで徹底検証　同じ成約率が25%と20%に分かれた理由](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-views-composability/) <!-- 成約率を5段先で計算し、物理化後の鮮度、複数ファクトの結合、定義変更の影響を48ケースで検証しました。 --> |
 | 2026年12月 | Databricks | [Databricks Metric View で4行と100万行を分けた WHERE 条件。物理化先の自動切り替えを検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-view-query-rewrite/) <!-- カテゴリ別売上に商品 ID の条件を加えると、どこを読むのか。35通りの実行計画と2件の Query Profile で確認しました。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI で Refresh しても売上は 250K。100万行を物理化して JOIN と更新時刻を調べた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-materialization/) <!-- 売上を 750K に変更しても画面は 250K のまま。物理化の有無で JOIN と表示の更新時刻がどう変わるかを調べました。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI で合計は350、内訳は古いまま。Metric View と直接 JOIN で更新を比べる](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-view-dashboard-cache/) <!-- 売上金額と商品カテゴリを順に変え、Ctrl+R と Refresh で表示値と SQL の実行件数を比べました。 --> |
