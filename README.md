@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks AI/BI で合計は350、内訳は古いまま。Metric View と直接 JOIN で更新を比べる](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-view-dashboard-cache/) <!-- 売上金額と商品カテゴリを順に変え、Ctrl+R と Refresh で表示値と SQL の実行件数を比べました。 --> |
 | 2026年12月 | Databricks | [Databricks Genie One はメモリに保存したドメインを別チャットでも優先する？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/genie-one-memory/) <!-- 営業と財務で定義の違う「売上」を別チャットで質問。既定を伝えた場合と保存を依頼した場合で、どちらの表を使ったかを比べました。 --> |
 | 2026年12月 | Databricks | [Databricks AI/BI ダッシュボードでフィルターを戻すと追加 SQL は0件。10万行と100 MB の境界を試す](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/dashboard-filter-cache/) <!-- 8種類のデータセットで A → C → A と選択。集計 SQL が5件、5件、0件と変化した理由を実行履歴から考えます。 --> |
 | 2026年12月 | Databricks | [Databricks の Genie One で AI/BI ダッシュボードを探す　リンクを押すと会話の横にグラフが開いた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/genie-one-dashboard/) <!-- 日本語の集計条件で既存のダッシュボードを探し、回答のリンクを押した後の画面と、追加の質問で動いた SQL を確認しました。 --> |
