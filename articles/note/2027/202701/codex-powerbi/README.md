@@ -128,7 +128,7 @@ Python 3、requests、Azure CLI を用意し、上のコマンドでサインイ
 
 [definitionProperties 2.0.0 の JSON スキーマ](https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json)
 
-## 接続確認に使ったプロンプト
+## プロンプト① 初回の接続検証（読み取り専用）
 
 以下は最初に送った読み取り専用の依頼です。サンプルレポートの作成は、接続確認が終わってから別途依頼しました。
 
@@ -168,6 +168,393 @@ az login --use-device-code --allow-no-subscriptions
 # エラー発生時
 ネットワーク、認証、権限のどこに問題があるか
 切り分けて報告する。
+```
+
+## プロンプト② 検証を続けるための環境セットアップ
+
+初回の接続確認が済み、同じ環境で開発や検証を続けたい場合は、次のプロンプトを使います。冒頭の `$cloud-environment-onboarding:setup` は、このスキルが使える環境を想定しています。
+
+こちらは、選択したワークスペースで一時リソースの作成・更新・削除まで依頼します。検証専用のサンドボックスを選んでください。売上レポートの作成はこの依頼に含めていません。
+
+このプロンプトで指定する環境変数と配布コードの変数名は異なります。配布コードを実行するときは、`AZURE_TENANT_ID` の値を `TENANT_ID` に、両 API で一致を確認したワークスペースの ID を `WORKSPACE_ID` に設定してください。
+
+```text
+$cloud-environment-onboarding:setup を使用して、
+Power BI Service および Microsoft Fabric の
+開発・検証用 Codex Cloud 環境をセットアップしてください。
+
+# 目的
+
+Codex Cloud から Python と REST API を使用して、
+Power BI Service および Microsoft Fabric の
+開発・検証・自動化を実施できる環境を構築する。
+
+対象はサンドボックス環境である。
+読み取り専用に限定せず、リソースの作成、更新、
+削除を含む操作が可能な環境を構築する。
+
+今回は環境構築と接続・操作権限の検証を実施する。
+業務用レポートの作成は不要とする。
+
+# 1. 実行環境のセットアップ
+
+以下のツールのインストール状況を確認し、
+不足している場合はインストールする。
+
+- Python 3.12
+- pip
+- uv
+- Git
+- curl
+- jq
+- Azure CLI
+- PowerShell 7
+- Node.js
+- npm
+
+リポジトリ外に専用の Python 仮想環境を作成する。
+
+# 2. Python ライブラリのインストール
+
+以下のライブラリをインストールする。
+
+## 認証・API
+- azure-cli
+- azure-identity
+- msal
+- requests
+- httpx
+
+## データ処理
+- pandas
+- numpy
+- pyarrow
+- openpyxl
+
+## ファイル・定義管理
+- jsonschema
+- pydantic
+- python-dotenv
+- PyYAML
+
+## 分析・可視化
+- matplotlib
+- seaborn
+- plotly
+- tabulate
+
+## 開発・検証
+- pytest
+- ruff
+- jupyter
+- ipykernel
+
+依存関係の競合がある場合は、
+Azure CLI と開発用 Python 環境を分離する。
+
+# 3. Power BI・Fabric 関連ツール
+
+以下について、Linux 環境での利用可否を確認し、
+利用可能であればインストールする。
+
+- Microsoft Fabric CLI
+- MicrosoftPowerBIMgmt
+- Fabric REST API 関連ライブラリ
+- Power BI REST API 関連ライブラリ
+
+互換性に問題がある場合は、
+Python による REST API の直接実行を優先する。
+
+# 4. ネットワーク設定
+
+以下の接続先への HTTPS 通信を確認する。
+
+## Microsoft 認証
+- login.microsoftonline.com
+- microsoft.com
+- management.azure.com
+- graph.microsoft.com
+
+## Power BI・Fabric
+- api.fabric.microsoft.com
+- api.powerbi.com
+- app.powerbi.com
+- app.fabric.microsoft.com
+- analysis.windows.net
+- *.analysis.windows.net
+- *.fabric.microsoft.com
+- *.powerbi.com
+
+## 開発・ドキュメント
+- developer.microsoft.com
+- learn.microsoft.com
+- packages.microsoft.com
+- pypi.org
+- files.pythonhosted.org
+- github.com
+- raw.githubusercontent.com
+- registry.npmjs.org
+- powershellgallery.com
+
+必要なネットワーク設定を整理し、
+再利用可能なクラウド環境設定に反映する。
+
+# 5. Microsoft Entra ID 認証
+
+Azure CLI のデバイスコード認証を使用する。
+
+以下のコマンドを実行する。
+
+az login --use-device-code --allow-no-subscriptions
+
+認証が必要になったら、
+認証用URLと入力用コードを提示し、
+私にサインイン操作を依頼する。
+
+認証完了後にテナント情報を確認する。
+
+以下のリソースに対する
+アクセストークンの取得可否を確認する。
+
+- https://api.fabric.microsoft.com
+- https://analysis.windows.net/powerbi/api
+- https://management.azure.com/
+
+アクセストークンはプログラム内部でのみ使用する。
+
+# 6. REST API の接続確認
+
+以下のAPIへの接続を確認する。
+
+## Fabric REST API
+
+GET https://api.fabric.microsoft.com/v1/workspaces
+
+## Power BI REST API
+
+GET https://api.powerbi.com/v1.0/myorg/groups
+
+両方のAPIからワークスペース一覧を取得し、
+表形式で表示する。
+
+ページネーションにも対応する。
+
+# 7. 開発・検証用ワークスペースの設定
+
+検証対象のワークスペースを私に選択させる。
+
+選択したワークスペースを、
+今後の開発・検証の既定の対象とする。
+
+以下の項目について操作可否を確認する。
+
+- ワークスペース
+- セマンティックモデル
+- レポート
+- ダッシュボード
+- データフロー
+- Lakehouse
+- Warehouse
+- Notebook
+- Data Pipeline
+
+利用可能なライセンス、容量、権限に応じて
+操作できる範囲を整理する。
+
+# 8. 書き込み権限の検証
+
+対象はサンドボックス環境のため、
+読み取り操作だけでなく書き込み操作も許可する。
+
+可能な範囲で一時的な検証用リソースを使用し、
+以下の操作を実際に確認する。
+
+- Create
+- Read
+- Update
+- Delete
+
+検証用リソースには codex_test_ という
+接頭辞を付ける。
+
+検証完了後、一時リソースを削除し、
+削除結果を確認する。
+
+今回はレポートの作成は実施しない。
+
+すべてのリソース種別でCRUD操作を
+実施する必要はない。
+
+実際に検証した操作と、
+権限情報から推定した操作を区別して報告する。
+
+# 9. 今後の開発に必要な機能
+
+今後、以下の作業を実施できるように
+開発環境と共通処理を準備する。
+
+- Fabric REST API の実行
+- Power BI REST API の実行
+- セマンティックモデルの作成・変更・削除
+- DAX クエリの実行
+- DAX メジャーの作成・変更
+- Power Query M の定義
+- TMDL の生成・編集
+- model.bim の生成・編集
+- PBIR の生成・編集
+- PBIP の生成・編集
+- レポートの作成・変更・削除
+- データ更新の実行
+- リソース定義の取得
+- JSON Schema の検証
+- 非同期処理のステータス確認
+- API エラーの解析
+- Git によるバージョン管理
+
+# 10. 共通 Python モジュールの準備
+
+リポジトリ外に再利用可能な
+共通 Python モジュールを作成する。
+
+以下の機能を用意する。
+
+- Azure CLI を利用したトークン取得
+- Fabric REST API クライアント
+- Power BI REST API クライアント
+- GET、POST、PUT、PATCH、DELETE の実行
+- ページネーション
+- HTTP 202 の非同期処理の追跡
+- HTTP 429 の Retry-After 対応
+- タイムアウト処理
+- エラーハンドリング
+- JSON の読み書き
+- Base64 のエンコード・デコード
+- JSON Schema の検証
+
+共通処理は実際にテストする。
+
+# 11. 再利用可能な Codex Cloud 環境の構築
+
+今回構築した環境を今後のタスクでも
+再利用できるようにする。
+
+クラウド環境の設定ドラフトに、
+以下の内容を保存する。
+
+## install_script
+
+- 必要なシステムツールのインストール
+- Python 仮想環境の作成
+- Azure CLI のインストール
+- 各種ライブラリのインストール
+- Power BI・Fabric 関連ツールのインストール
+- 共通モジュールのセットアップ
+- 依存関係の確認
+
+複数回実行しても問題が発生しないようにする。
+
+## start_skill
+
+- 開発環境の初期化
+- 仮想環境の有効化
+- Azure CLI の認証状態確認
+- 必要に応じたデバイスコード認証
+- テナントとワークスペースの確認
+- REST API の使用方法
+- 共通 Python モジュールの使用方法
+- サンドボックス環境での操作方針
+- エラー発生時の対処方法
+
+## 環境変数
+
+必要に応じて以下の環境変数を利用する。
+
+- AZURE_TENANT_ID
+- FABRIC_WORKSPACE_ID
+- POWERBI_WORKSPACE_ID
+
+認証情報やアクセストークンは保存しない。
+
+# 12. 動作検証
+
+以下を実際に検証する。
+
+- 各種ツールの起動
+- Python ライブラリのインポート
+- Azure CLI の認証
+- Fabric REST API の接続
+- Power BI REST API の接続
+- ワークスペース一覧の取得
+- ワークスペース内のアイテム一覧の取得
+- 一時リソースの作成
+- 一時リソースの更新
+- 一時リソースの削除
+- 共通 Python モジュールの動作
+- セットアップの再実行
+
+# 13. 操作方針
+
+対象は開発・検証専用のサンドボックス環境である。
+
+選択した検証用ワークスペース内では、
+依頼された開発・検証に必要なリソースの
+作成、変更、更新、削除を許可する。
+
+読み取り専用に制限しない。
+
+通常の検証操作については、
+その都度確認を求めず自律的に実施する。
+
+ただし、以下は事前確認を必要とする。
+
+- 新たな有料契約や容量の購入
+- テナント全体の設定変更
+- ユーザーやグループの権限変更
+- サンドボックス外のリソース操作
+- ワークスペース自体の削除
+
+# 14. セキュリティ
+
+- アクセストークンを出力しない。
+- パスワードを要求しない。
+- 認証情報をソースコードに埋め込まない。
+- 認証情報をGitに保存しない。
+- 認証キャッシュを環境のスナップショットに含めない。
+- Power BI 接続用の MCP サーバーを使用しない。
+- Microsoft の公式APIを優先する。
+- Power BI Desktop に依存しない。
+- Power BI のブラウザー操作に依存しない。
+
+# 15. 最終報告
+
+以下を表形式で報告する。
+
+- インストールしたツールとバージョン
+- 開発環境のディレクトリ構成
+- ネットワーク接続結果
+- 認証結果
+- 各APIの接続結果
+- 利用可能なリソース
+- 作成・取得・更新・削除の検証結果
+- ライセンスや容量による制限
+- 共通モジュールの利用方法
+- 保存したクラウド環境設定
+- 未解決の問題
+- 今後のタスクで必要な操作
+
+# 実行方針
+
+計画や手順の提示だけで終了しないこと。
+
+実際に環境を構築し、API を実行し、
+動作検証と再利用可能な設定ドラフトの
+保存まで実施すること。
+
+エラーが発生した場合は原因を調査し、
+解決可能な問題は自律的に修正すること。
+
+認証操作など、私の操作が不可欠な場合のみ
+操作を依頼すること。
 ```
 
 #PowerBI #MicrosoftFabric #Codex #RESTAPI #DAX
