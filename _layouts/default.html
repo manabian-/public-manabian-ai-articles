@@ -2,6 +2,7 @@
 <html lang="{{ page.lang | default: site.lang }}">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% assign canonical = page.url | remove: 'index.html' | absolute_url %}
   {% assign headline = page.title | default: site.title | escape_once %}
