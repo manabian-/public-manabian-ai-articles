@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks SQL のビットマップ集計で COUNT DISTINCT を正しく再集計する方法](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/bitmap-distinct-rollup/) <!-- 日別の人数を足すと8人、バケットを無視すると4人。期間内の5人を正しく数える手順を検証します。 --> |
 | 2026年12月 | Databricks | [Databricks の parse_sql で SQL を実行せずに参照テーブルを抽出できるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/parse-sql-table-references/) <!-- SQLを文字列で渡し、CTEと文字列リテラル、途中で切れた文で参照名の抽出結果を比較します。 --> |
 | 2026年12月 | Databricks | [Databricks Metric Viewsで3NFのまま分析できるか？ 請求額が250から500に倍増した理由](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/metric-views-3nf/) <!-- 受注から入金消込までの15表を使い、請求額が倍増する原因と、Relationships を外したときの売掛残を検証しました。 --> |
 | 2026年12月 | Databricks | [SCD Type 2 に対する Metric View のリレーションシップ](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/scd2-metric-view-relationships/) <!-- Genie が注文時点の顧客ランクをどう集計するか、関係の登録有無と終了日時が NULL の履歴の扱いを変えて11回検証しました。 --> |
