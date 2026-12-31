@@ -1,0 +1,365 @@
+"""検証コードを配布用に再構成した例。配布版は実環境で未実行。
+Python 3、requests、Azure CLI を用意し、作業用ディレクトリで
+az login --use-device-code --allow-no-subscriptions を実行する。
+環境変数 TENANT_ID と WORKSPACE_ID に検証用の値を設定する。
+新しいモデルとレポートを作成し、モデルを更新する。失敗時も項目は残る。
+"""
+
+if (
+    __name__ != "__main__"
+    or input("新規作成する場合は CREATE と入力してください ") != "CREATE"
+):
+    raise SystemExit()
+import subprocess as sp, requests, json, base64, time, pathlib
+import os, uuid
+
+ws = str(uuid.UUID(os.environ["WORKSPACE_ID"]))
+tenant = str(uuid.UUID(os.environ["TENANT_ID"]))
+if (
+    sp.check_output(
+        ["az", "account", "show", "--query", "tenantId", "-o", "tsv"], text=True
+    ).strip()
+    != tenant
+):
+    raise SystemExit("テナントを確認してください")
+fab = "https://api.fabric.microsoft.com/v1/"
+pbi = "https://api.powerbi.com/v1.0/myorg/groups/" + ws + "/"
+base = fab + "workspaces/" + ws + "/"
+
+
+def req(path="", body=None):
+    url = path if path.startswith("https:") else base + path
+    assert url.startswith((fab, pbi))
+    resource = (
+        "https://api.fabric.microsoft.com"
+        if url.startswith(fab)
+        else "https://analysis.windows.net/powerbi/api"
+    )
+    auth = sp.check_output(
+        [
+            "az",
+            "account",
+            "get-access-token",
+            "--resource",
+            resource,
+            "--query",
+            "accessToken",
+            "-o",
+            "tsv",
+        ],
+        text=True,
+    ).strip()
+    r = requests.request(
+        "GET" if body is None else "POST",
+        url,
+        headers={"Authorization": "Bearer " + auth},
+        json=body,
+        timeout=60,
+        allow_redirects=False,
+    )
+    print(r.status_code, flush=True)
+    if not r.ok:
+        raise SystemExit(1)
+    return r
+
+
+def create(path, name, files):
+    parts = [
+        dict(
+            path=k,
+            payload=base64.b64encode(
+                json.dumps(v, ensure_ascii=False).encode()
+            ).decode(),
+            payloadType="InlineBase64",
+        )
+        for k, v in files.items()
+    ]
+    r = req(path, dict(displayName=name, definition=dict(parts=parts)))
+    if r.status_code == 202:
+        op = fab + "operations/" + r.headers["x-ms-operation-id"]
+
+        for i in range(40):
+            time.sleep(3)
+            d = req(op).json()
+            if d["status"] == "Succeeded":
+                break
+            if d["status"] == "Failed":
+                print(d.get("error", {}).get("errorCode"))
+                raise SystemExit(1)
+        else:
+            raise SystemExit(
+                "処理中の可能性があります。再作成前に状態を確認してください"
+            )
+        r = req(op + "/result")
+    item = r.json()
+    print("作成完了", path)
+
+    return item["id"]
+
+
+name = "売上ダッシュボード（架空データ）"
+modelname = "売上サンプル 2025（架空データ）"
+items = req("items").json()
+if items.get("continuationToken") or any(
+    i["displayName"] in (name, modelname) for i in items["value"]
+):
+    raise SystemExit("同名の項目または未確認のページがあります")
+cols = ["月", "商品", "地域", "売上", "目標", "粗利"]
+rows = []
+for i, b in enumerate([96, 102, 123, 109, 119, 127, 136, 124, 146, 151, 164, 186]):
+    for j, p in enumerate(["コーヒー", "紅茶", "焼き菓子"]):
+        for k, region in enumerate(["関東", "関西", "中部", "九州"]):
+            sales = (
+                b * (5 - j) * (6 - k) + ((i * 7 + j * 11 + k * 13) % 19) * 17
+            ) * 100
+            rows.append(
+                [
+                    f"{i + 1:02}月",
+                    p,
+                    region,
+                    sales,
+                    (105 + 5 * i) * (5 - j) * (6 - k) * 100,
+                    round(sales * (31 + j * 5 - k) / 100),
+                ]
+            )
+print([sum(x[n] for x in rows) for n in (3, 4, 5)])
+m = (
+    "#table(type table ["
+    + ", ".join(c + " = " + ("text" if n < 3 else "number") for n, c in enumerate(cols))
+    + "], "
+    + json.dumps(rows, ensure_ascii=False).replace("[", "{").replace("]", "}")
+    + ")"
+)
+table = dict(
+    name="Sales",
+    columns=[
+        dict(
+            name=c,
+            sourceColumn=c,
+            dataType="string" if n < 3 else "int64",
+            summarizeBy="none" if n < 3 else "sum",
+        )
+        for n, c in enumerate(cols)
+    ],
+    measures=[
+        dict(name=c, expression=e, formatString=f)
+        for c, e, f in [
+            ("売上額", "SUM(Sales[売上])", "#,0"),
+            ("売上目標", "SUM(Sales[目標])", "#,0"),
+            ("粗利額", "SUM(Sales[粗利])", "#,0"),
+            ("達成率", "DIVIDE([売上額],[売上目標])", "0.0%"),
+        ]
+    ],
+    partitions=[dict(name="Sales", mode="import", source=dict(type="m", expression=m))],
+)
+bim = dict(
+    name="SalesSample",
+    compatibilityLevel=1600,
+    model=dict(
+        culture="ja-JP", defaultPowerBIDataSourceVersion="powerBI_V3", tables=[table]
+    ),
+)
+mid = create(
+    "semanticModels",
+    modelname,
+    {"definition.pbism": {"version": "1.0", "settings": {}}, "model.bim": bim},
+)
+req(pbi + "datasets/" + mid + "/refreshes", {"notifyOption": "NoNotification"})
+url = pbi + "datasets/" + mid
+for _ in range(60):
+    time.sleep(5)
+    history = req(url + "/refreshes?$top=1").json()["value"]
+    if history and history[0]["status"] == "Completed":
+        break
+    if history and history[0]["status"] == "Failed":
+        raise SystemExit("更新失敗")
+else:
+    raise SystemExit("更新完了を確認できません")
+
+data = req(
+    url + "/executeQueries",
+    {
+        "queries": [
+            {
+                "query": 'EVALUATE ROW("Rows",COUNTROWS(Sales),"Sales",[売上額],"Target",[売上目標],"Margin",[粗利額],"Ratio",[達成率])'
+            }
+        ]
+    },
+).json()
+print(data["results"][0]["tables"][0]["rows"])
+root = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/"
+
+
+def schema(t, v="1.0.0"):
+    return {"$schema": root + t + "/" + v + "/schema.json"}
+
+
+pg = uuid.uuid4().hex[:20]
+folder = "definition/pages/" + pg + "/"
+files = {
+    "definition.pbir": {
+        "version": "4.0",
+        "datasetReference": {
+            "byConnection": {
+                "connectionString": "semanticmodelid=" + mid,
+                "pbiServiceModelId": None,
+                "pbiModelVirtualServerName": "sobe_wowvirtualserver",
+                "pbiModelDatabaseName": mid,
+                "name": "EntityDataSource",
+                "connectionType": "pbiServiceXmlaStyleLive",
+            }
+        },
+    },
+    "definition/version.json": {**schema("versionMetadata"), "version": "2.0.0"},
+    "definition/report.json": {
+        **schema("report", "2.0.0"),
+        "themeCollection": {
+            "baseTheme": {
+                "name": "CY24SU10",
+                "reportVersionAtImport": "5.59",
+                "type": "SharedResources",
+            }
+        },
+    },
+    "definition/pages/pages.json": {
+        **schema("pagesMetadata"),
+        "pageOrder": [pg],
+        "activePageName": pg,
+    },
+    folder + "page.json": {
+        **schema("page", "1.3.0"),
+        "name": pg,
+        "displayName": "2025年 売上分析",
+        "displayOption": "FitToPage",
+        "height": 800,
+        "width": 1280,
+    },
+}
+
+
+def lit(v):
+    return {"expr": {"Literal": {"Value": v}}}
+
+
+def color(v):
+    return {"solid": {"color": lit("'" + v + "'")}}
+
+
+def field(c):
+    t = "Column" if c in ["商品", "地域", "月"] else "Measure"
+    return dict(
+        field={t: dict(Expression={"SourceRef": {"Entity": "Sales"}}, Property=c)},
+        queryRef="Sales." + c,
+        nativeQueryRef=c,
+    )
+
+
+def visual(t, x, y, w, h, title, roles):
+    i = len(files)
+    vid = f"{i:020x}"
+    v = {"visualType": t}
+    style = {
+        "background": [
+            {
+                "properties": {
+                    "show": lit("true"),
+                    "color": color("#F3F7FA"),
+                    "transparency": lit("0D"),
+                }
+            }
+        ]
+    }
+    if roles:
+        v["query"] = {
+            "queryState": {
+                k: {"projections": [field(c) for c in cs]} for k, cs in roles.items()
+            }
+        }
+        style["title"] = [
+            {
+                "properties": dict(
+                    show=lit("true"),
+                    text=lit("'" + title + "'"),
+                    fontColor=color("#143656"),
+                    fontSize=lit("14D"),
+                )
+            }
+        ]
+        if "Category" in roles:
+            c = roles["Category"][0]
+            v["query"]["sortDefinition"] = {
+                "sort": [
+                    {
+                        "field": field(c if c == "月" else "売上額")["field"],
+                        "direction": "Ascending" if c == "月" else "Descending",
+                    }
+                ]
+            }
+    else:
+        style["background"][0]["properties"]["color"] = color("#10334B")
+        v["objects"] = {
+            "general": [
+                {
+                    "properties": {
+                        "paragraphs": [
+                            {
+                                "textRuns": [
+                                    {
+                                        "value": title,
+                                        "textStyle": {
+                                            "fontSize": "22pt",
+                                            "fontWeight": "bold",
+                                            "color": "#FFFFFF",
+                                        },
+                                    },
+                                    {
+                                        "value": "      2025年  1–12月    /    架空データ    /    単位  円",
+                                        "textStyle": {
+                                            "fontSize": "13pt",
+                                            "color": "#94E7DA",
+                                        },
+                                    },
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    v["visualContainerObjects"] = style
+    files[folder + "visuals/" + vid + "/visual.json"] = {
+        **schema("visualContainer", "2.1.0"),
+        "name": vid,
+        "position": dict(x=x, y=y, width=w, height=h, z=i, tabOrder=i),
+        "visual": v,
+    }
+
+
+visual("textbox", 20, 16, 1240, 66, "CAFE    |    売上ダッシュボード", {})
+for i, c in enumerate(["売上額", "売上目標", "達成率", "粗利額"]):
+    visual("card", 20 + i * 314, 96, 298, 124, c, {"Values": [c]})
+visual(
+    "lineChart",
+    20,
+    236,
+    1240,
+    284,
+    "月別の売上と目標",
+    {"Category": ["月"], "Y": ["売上額", "売上目標"]},
+)
+for i, c in enumerate(["商品", "地域"]):
+    visual(
+        "clusteredBarChart",
+        20 + i * 628,
+        536,
+        612,
+        246,
+        c + "別の売上",
+        {"Category": [c], "Y": ["売上額"]},
+    )
+
+rid = create("reports", name, files)
+url = pbi + "reports/" + rid
+if req(url).json()["datasetId"] != mid:
+    raise SystemExit("接続先不一致")
+print([p["displayName"] for p in req(url + "/pages").json()["value"]])
