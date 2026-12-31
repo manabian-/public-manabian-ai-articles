@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Delta Lake の変更データフィードでコミットバージョンを使った差分取得は安全か](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/cdf-commit-version-recovery/) <!-- 下流での部分反映による欠落と、初期スナップショットと後続コミットのバッチ境界を検証します。 --> |
 | 2026年12月 | Databricks | [Databricks SQL の BIN BY で不規則な計測データを時間帯別に按分する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/bin-by-measurement-boundaries/) <!-- 計測区間と5分枠の重なりを計算し、日付をまたぐ場合も按分後の総量を確かめます。 --> |
 | 2026年12月 | Databricks | [Databricks の search_word と search_substring は何が違うのか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/search-functions-array-boundaries/) <!-- 配列にある2語を一度に探す場合と、1語ずつ探してANDで結ぶ場合の違いを検証します。 --> |
 | 2026年12月 | Databricks | [Databricks SQL のビットマップ集計で COUNT DISTINCT を正しく再集計する方法](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/bitmap-distinct-rollup/) <!-- 日別の人数を足すと8人、バケットを無視すると4人。期間内の5人を正しく数える手順を検証します。 --> |
