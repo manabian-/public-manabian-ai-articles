@@ -12,11 +12,11 @@
 
 ## この記事の全体像
 
-Databricks のサーバーレスジョブで Terraform を動かすとき、次のジョブに State を引き継ぐにはどうすればよいでしょうか。今回の検証では、Workspace Files への直接保存と、ローカルで作成した State を Unity Catalog Volumes にコピーする方法で引き継げました。Volumes に直接保存すると、初回は読み戻し、更新時は再書き込みで失敗しました。
+Databricks で2つのジョブが同じ Terraform State を更新すると、両方の `apply` が成功しても先に保存した値が消えました。Workspace Files への直接保存と Unity Catalog Volumes へのコピーで確認した結果です。Workspace Files への直接保存で、Terraform にファイルサイズの上限を設けると、正本と退避ファイルの両方が途中で切れました。
 
-![Workspace Files への直接保存と Volumes へのコピーは成功し、Volumes への直接保存は失敗](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/a17e3e6d5d8388ef5c9b927dba02d76942e00021/articles/note/2026/202612/databricks-terraform-state/images/01-overview.png)
+![Workspace Files 直接と Volumes コピーは順次更新に成功したが競合が発生。Volumes 直接は保存エラー](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/3f66a833d968ea687e4cbac871e662e66639d1c4/articles/note/2026/202612/databricks-terraform-state/images/01-overview.png)
 
-更新後の別ジョブで、Workspace Files とコピー方式は差分ゼロ、Volumes への直接保存は変更1件でした。
+保存先を決める際は、別ジョブからの更新を防ぐ方法と、書き込みが途切れたときの復元元も確認します。
 
 ## 何をもって「引き継げた」と判断したか
 
@@ -104,13 +104,59 @@ Terraform が読み書きする場所をジョブの `/tmp` 配下に変えま�
 
 今回の検証用ノートブックは、各方式のエラーを記録して次の試験に進む作りです。ジョブ全体が成功と表示されても、個々の `apply` が失敗したケースがあります。
 
-**コピー失敗の試験**　ローカルで `third` への更新に成功した後、正本とは別のパスを指定し、Volumes の存在しない親ディレクトリに書き込むと、コピーが失敗しました。`errored.tfstate` は生成されず、正本は書き込み対象外のため `second` のままでした。正本の上書き途中で失敗した場合に何が残るかは未検証です。ローカルの State を同じ Volume の別名に退避し、内容がバイト単位で一致することを確認しました。
+**コピー失敗の試験**　ローカルで `third` への更新に成功した後、正本とは別のパスを指定し、Volumes の存在しない親ディレクトリに書き込むと、コピーが失敗しました。`errored.tfstate` は生成されず、正本は書き込み対象外のため `second` のままでした。ローカルの State を同じ Volume の別名に退避し、内容がバイト単位で一致することを確認しました。
 
-**運用上の提案**　上書き前に正本のバックアップを別名で保存し、コピー先の照合が終わるまでローカルの State を残します。失敗時には再実行を止め、ローカルの State と、生成されていれば `errored.tfstate` を、正本を上書きせずにアクセス制限のある場所に保全します。Volume 全体が使えない場合やジョブが突然停止した場合の復旧は未検証です。
+## 同じ State を更新する2つのジョブをロックできるか
 
-複数のジョブが同じ State を更新する場合、コピー方式では取得から書き戻しまでを通して排他制御が必要です。Workspace Files への直接保存も、別ジョブとの同時更新は未検証です。
+**Workspace Files への直接保存では、同一ジョブ内の別プロセスによる `plan` はロックで拒否されましたが、別ジョブの `apply` は成功しました。** ここからの試験も Terraform v1.14.7 と Databricks on AWS のサーバーレスジョブ（ARM64）で実施しました。
+
+Terraform の `local` バックエンドは OS の機能でファイルをロックします。ジョブ A の `apply` に待機用のリソースを加え、`local-exec` の途中で処理を止めました。この間に、同じジョブの別プロセスから同じ作業先に対して `plan -lock-timeout=0s` を実行すると、3方式とも `Error acquiring the state lock` が出ました。
+
+次に独立したジョブ B から `apply -lock-timeout=0s` を実行し、B が完了してから A の待機を解除しました。両ジョブは同じリソースに異なる入力値を指定しています。コピー方式では、それぞれが待機前に取得した作業用ファイルを使い、成功後に同じ保存先へ書き戻しました。この方式では A と B がロックするのはそれぞれの `/tmp` にある別ファイルで、Volumes 上の正本には Terraform のロックがかかりません。
+
+![同じジョブ内の plan はロックエラー。Workspace Files 直接と Volumes コピーでは別ジョブ B の値 b をジョブ A の値 a が上書き](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/3f66a833d968ea687e4cbac871e662e66639d1c4/articles/note/2026/202612/databricks-terraform-state/images/04-lock.png)
+
+Workspace Files 直接と Volumes コピーでは、B の完了時に `b`（serial 3）、A の完了後に別ジョブで読むと `a`（serial 4）でした。両方式とも A と B の終了コードは 0 です。`serial` が 3 から 4 に進んでも、A が B の変更を取り込んだとは判断できません。
+
+Volumes への直接保存では、B も書き込みまで進みましたが、両方とも `operation not supported` で失敗しました。保存先には元の `old` が残り、ロックによる拒否は確認できませんでした。
+
+各方式で競合させたのは1組ずつです。この結果から他の実行環境のロック挙動までは判断できません。今回の環境で同じ State を共有するなら、**取得前から保存後の照合まで、更新するジョブを1つに限定**します。複数のジョブ定義や手動実行がある場合は、すべての更新経路で共通の排他制御が必要です。
+
+## 上書きが半分で止まったら何が残るか
+
+Python で更新後の先頭416バイトを書いた時点で処理を止めると、Workspace Files と Volumes の両方で、別ジョブから読み直しても正本は416バイトのままでした。更新前のファイルも更新後のファイルも832バイトです。
+
+**試験方法**　ローカルで作成した更新前の `old` と更新後の `new` を別名で保管し、正本に `old` を置きました。Python の子プロセスが正本を上書きモードで開き、`new` の先頭416バイトを書いて `fsync()` を実行しました。そこで自分自身を `SIGKILL` で終了する場合と、半分のままファイルを閉じる場合を各保存先で1回ずつ試しました。
+
+4件とも残った内容は `new` の先頭半分と完全に一致し、JSON として読み取れませんでした。書き込みプロセスを止めた試験で、ジョブ全体の停止やストレージ障害は再現していません。
+
+![4件とも先頭416バイトが残った。更新前の完全版では plan は差分あり、更新後の完全版では差分なし](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/3f66a833d968ea687e4cbac871e662e66639d1c4/articles/note/2026/202612/databricks-terraform-state/images/05-recovery.png)
+
+復旧用ジョブでは、破損ファイルを別名で保全してから2種類の完全版を順に戻し、いずれも `new` を期待する構成で照合しました。Volumes はローカルにコピーして確認しています。
+
+更新前の完全版では `plan -detailed-exitcode` が 2（差分あり）、更新後の完全版では 0（差分なし）でした。さらに別のジョブで4件とも `new`（serial 3）と差分ゼロを確認しました。**更新後の完全版を事前に残していた**ため、途中までのファイルから内容を推定する必要はありませんでした。
+
+## Terraform 自身の書き込みが失敗した場合
+
+Workspace Files への直接保存では、Terraform を動かす子プロセスだけに、1ファイルあたり4,096バイトの上限（`RLIMIT_FSIZE`）を設けました。更新前の State は832バイトです。入力値を8,000文字に増やすと、`apply` は終了コード 1 で失敗しました。
+
+この上限は同じプロセスが `/tmp` に書き出す退避ファイルにも適用されます。正本と `errored.tfstate` はどちらも4,096バイトで途切れました。一方、Terraform が作った `.backup` は更新前の State とバイト単位で一致しました。
+
+**旧版からの復旧**　別ジョブで壊れた正本を保全し、バックアップを戻すと `plan` に差分が出ました。今回は外部リソースを変更しない `terraform_data` だけを対象に、上限のない別ジョブで再適用しました。更新後は16,826バイト、serial 3 となり、`plan` の差分はなくなりました。
+
+**標準エラー出力からの取り出し確認**　同じ上限を設けた別試験では、子プロセスの標準エラー出力を直接受け取り、更新後の State を取り出せました。`lineage`、リソース ID、入力値を確認し、同じジョブ内の別ディレクトリで読み込むと差分ゼロでした。正本への書き戻しや、保存されたジョブログからの復元は試していません。
+
+常に完全な State が出力される保証はありません。標準エラー出力にも機密値が含まれ得るため、ログの閲覧権限と保存先にも注意が必要です。
+
+## 障害が起きたときの判断
+
+まず自動再試行と他の書き込みを止め、壊れた正本、バックアップ、作業用コピー、退避ファイルをアクセス制限のある別の場所に保全します。ファイル名や更新時刻だけで採用する版を決めず、JSON として読めるか、対象の `lineage` とリソース ID が一致するかを確認します。
+
+実際のクラウドリソースは、State の保存が失敗する前に変更されている可能性があります。旧版を戻してすぐに `apply` すると、作成済みのリソースを再作成しかねません。実リソースと候補の State を照合し、`plan` の差分を確認してから復旧方法を決めます。今回の差分ゼロは組み込みリソースでの結果です。
 
 ## 参考資料
+
+[HashiCorp｜State のロック](https://developer.hashicorp.com/terraform/language/state/locking)
 
 [HashiCorp｜State と機密情報の取り扱い](https://developer.hashicorp.com/terraform/language/state/sensitive-data)
 
