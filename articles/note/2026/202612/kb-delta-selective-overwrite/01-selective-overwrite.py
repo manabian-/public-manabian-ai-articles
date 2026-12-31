@@ -1,10 +1,12 @@
 # Databricks notebook source
-# 前回の実行セルから検証処理を抽出。ジョブ記録用の処理は省略。
-# 書き込み可能なサンドボックスの既存カタログで実行する。
+# 今回の実行セルから検証処理を抽出。ジョブ記録用の処理は省略。
+# CREATE CATALOG 権限がある検証環境で実行する。
 # 17個の表を新規スキーマに作成し、実行後も保持する。
 from uuid import uuid4
 
-ns = "overwrite_demo_" + uuid4().hex
+catalog = "overwrite_demo_" + uuid4().hex
+ns = f"{catalog}.sales"
+spark.sql(f"CREATE CATALOG {catalog}")
 spark.sql(f"CREATE SCHEMA {ns}")
 observations = {}
 print(ns)
@@ -24,20 +26,22 @@ updates = """SELECT * FROM VALUES
     AS v(id, business_date, amount)"""
 empty = updates + " WHERE FALSE"
 predicate = "business_date = DATE '2026-12-01'"
-print(updates)
+updates_df = spark.sql(updates).orderBy("id")
+display(updates_df)
 
 # COMMAND ----------
 
 # 全行を重複込みで読み、件数・合計・id=1 の件数とともに残す
 def observe(label, table):
-    rows = spark.table(table).orderBy("id", "business_date", "amount").collect()
+    df = spark.table(table).orderBy("id", "business_date", "amount")
+    display(df)
+    rows = df.collect()
     observations[label] = dict(
         count=len(rows),
         total=sum(r.amount for r in rows),
         id1=sum(r.id == 1 for r in rows),
         rows=[[r.id, str(r.business_date), r.amount] for r in rows],
     )
-    print(label, observations[label])
 
 # COMMAND ----------
 
