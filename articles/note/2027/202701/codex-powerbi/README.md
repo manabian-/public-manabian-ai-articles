@@ -27,6 +27,10 @@ az login --use-device-code --allow-no-subscriptions
 
 Fabric では個人用を含む2件、Power BI では共有の1件が返りました。両方に出てくるワークスペースの ID が一致したので、ここを作成先に選びました。件数の差は今回のアカウントでの結果です。
 
+一覧取得で確認できたのは、ワークスペースを参照できることまでです。モデルとレポートの作成には、対象ワークスペースで共同作成者（Contributor）以上の権限が必要です。
+
+DAX を API から実行するには、テナント設定の「Dataset Execute Queries REST API」が有効で、実行者がワークスペースにアクセスでき、モデルに対する読み取り権限とビルド権限を持っている必要があります。
+
 ## 144件の売上をモデルに読み込む
 
 サンプル作成の依頼を受け、新しいモデルとレポートを作ってよいことを確認してから、書き込みに進みました。既存の項目は変更していません。
@@ -71,6 +75,12 @@ ROW(
 
 この定義で再実行すると、処理結果が `Succeeded` に変わりました。作成されたレポートから接続先の ID を取得し、先ほど集計したモデルの ID と一致することも確認しました。5項目はまとめて追加したため、個別に省略できるかは検証していません。
 
+では、いつでもこの5項目を追加すればよいのでしょうか。ここは `definition.pbir` の `$schema` が指す公開スキーマによって変わります。
+
+`definitionProperties` の 1.0.0 では、`byConnection` に上の6項目が必要です。2.0.0 では `connectionString` だけを指定し、残りの5項目を加えるとスキーマに適合しません。どちらも Microsoft の例では `version` が `4.0` なので、この値だけでは区別できません。
+
+今回のエラーで示された不足項目は 1.0.0 の必須項目と一致します。ただし、初回と再実行時にサービスがどの版を適用したかは確認できていません。
+
 ## 画面で見えた100行と、売上額の「36M」
 
 共有された3枚の画面では、モデルビューに Sales テーブルとメジャーがあり、DAX クエリビューには6列100行の結果が表示されています。ここで実行されたのは `TOPN(100, 'Sales')` です。全件を数えた先ほどの `COUNTROWS` とは、見ている件数が違います。
@@ -88,6 +98,20 @@ ROW(
 
 同じ処理を自動化するなら、作成要求が 202 を返した時点で成功とすると、今回の初回の失敗を見落とします。処理状態が `Succeeded` になったことと、レポートが意図したモデルを参照していることを別々に確認するのがポイントです。無人での認証や外部データソースの定期更新は試していません。
 
+## 配布コードで試す場合
+
+[GitHub のサンプルコード](https://github.com/manabian-/public-manabian-ai-articles/tree/main/articles/note/2027/202701/codex-powerbi)は、検証後に配布用に組み直したものです。レポートの接続定義には 1.0.0 の `$schema` と6項目を指定しました。この配布版は Power BI の実環境では未実行です。
+
+Python 3、requests、Azure CLI を用意し、上のコマンドでサインインします。手元の端末で `python3 01_check.py --show-ids` を実行し、テナント ID と、両方の一覧で一致する検証用ワークスペースの ID を確認します。それぞれ環境変数 `TENANT_ID` と `WORKSPACE_ID` に設定します。
+
+`python3 02_create_sample.py` を実行し、作成先を確認して `CREATE` と入力すると、モデルの作成・更新に進みます。行数と集計値が一致するとレポートを作成します。途中で失敗しても作成済みの項目は残ります。操作 ID、モデル ID、エラーの詳細は手元に控え、出力をそのまま公開しないでください。
+
+## レポート作成だけをやり直すには
+
+時間切れで結果が分からないときは、まず操作 ID を使って `GET https://api.fabric.microsoft.com/v1/operations/{operationId}` で最終状態を確認します。`Retry-After` が返ったら、その秒数を待ってから照会します。処理中や結果が不明な間は、作成要求の再送を避けます。
+
+モデルの更新まで完了し、レポート作成が `Failed` で終わった場合は、エラーの詳細を確認して原因を解消します。同名のレポートが残っていないことを確かめてから、`python3 02_create_sample.py --resume-model MODEL_ID` の `MODEL_ID` を作成済みのモデル ID に置き換えて実行します。モデルの名前と DAX の集計値を照合し、既存モデルを更新せずにレポートだけを作成します。
+
 ## 参考資料
 
 [Fabric REST API でセマンティックモデルを作成する](https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/create-semantic-model)
@@ -97,6 +121,12 @@ ROW(
 [Power BI REST API で DAX クエリを実行する](https://learn.microsoft.com/en-us/rest/api/power-bi/datasets/execute-queries-in-group)
 
 [Fabric REST API の非同期処理を追跡する](https://learn.microsoft.com/en-us/rest/api/fabric/articles/long-running-operation)
+
+[Microsoft の definition.pbir の接続定義例](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report)
+
+[definitionProperties 1.0.0 の JSON スキーマ](https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/1.0.0/schema.json)
+
+[definitionProperties 2.0.0 の JSON スキーマ](https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json)
 
 ## 接続確認に使ったプロンプト
 

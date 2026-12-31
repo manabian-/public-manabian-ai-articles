@@ -1,6 +1,11 @@
-"""Azure CLI で認証後に実行。requests が必要。ワークスペースは件数のみ表示。"""
+"""Azure CLI で認証後に実行。requests が必要。--show-ids で手元に名前と ID を表示。"""
 
+import argparse
 import subprocess as sp, json, requests, re
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--show-ids", action="store_true", help="共有しない端末で ID を確認")
+show_ids = parser.parse_args().show_ids
 
 
 def az(*args):
@@ -22,6 +27,8 @@ tenant = az("show", "--query", "{tenantId:tenantId,tenantName:tenantDisplayName}
 if not tenant:
     raise SystemExit(1)
 print("テナント取得成功")
+if show_ids:
+    print("TENANT_ID", tenant["tenantId"])
 
 
 def fetch(name, url, resource, key):
@@ -67,6 +74,9 @@ def fetch(name, url, resource, key):
         else:
             params["$skip"] += len(page)
     print(len(rows), "件")
+    if show_ids:
+        for label, workspace_id, _ in rows:
+            print(repr(label), "WORKSPACE_ID", workspace_id)
     return True
 
 

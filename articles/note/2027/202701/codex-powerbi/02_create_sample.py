@@ -2,16 +2,21 @@
 Python 3、requests、Azure CLI を用意し、作業用ディレクトリで
 az login --use-device-code --allow-no-subscriptions を実行する。
 環境変数 TENANT_ID と WORKSPACE_ID に検証用の値を設定する。
-新しいモデルとレポートを作成し、モデルを更新する。失敗時も項目は残る。
+通常はモデルを新規作成・更新し、レポートを作成する。
+--resume-model ID は作成済みのサンプルモデルを読み取り、レポートだけ作成する。
+操作 ID と項目 ID は手元で保管し、出力をそのまま公開しない。失敗時も項目は残る。
 """
 
-if (
-    __name__ != "__main__"
-    or input("新規作成する場合は CREATE と入力してください ") != "CREATE"
-):
-    raise SystemExit()
-import subprocess as sp, requests, json, base64, time, pathlib
+import argparse
+import math
+import subprocess as sp, requests, json, base64, time
 import os, uuid
+
+if __name__ != "__main__":
+    raise SystemExit()
+parser = argparse.ArgumentParser()
+parser.add_argument("--resume-model", type=uuid.UUID, help="作成済みサンプルのモデル ID")
+resume = parser.parse_args().resume_model
 
 ws = str(uuid.UUID(os.environ["WORKSPACE_ID"]))
 tenant = str(uuid.UUID(os.environ["TENANT_ID"]))
@@ -29,7 +34,8 @@ base = fab + "workspaces/" + ws + "/"
 
 def req(path="", body=None):
     url = path if path.startswith("https:") else base + path
-    assert url.startswith((fab, pbi))
+    if not url.startswith((fab, pbi)):
+        raise ValueError("送信先を確認してください")
     resource = (
         "https://api.fabric.microsoft.com"
         if url.startswith(fab)
@@ -58,7 +64,7 @@ def req(path="", body=None):
         allow_redirects=False,
     )
     print(r.status_code, flush=True)
-    if not r.ok:
+    if not 200 <= r.status_code < 300:
         raise SystemExit(1)
     return r
 
@@ -76,15 +82,20 @@ def create(path, name, files):
     ]
     r = req(path, dict(displayName=name, definition=dict(parts=parts)))
     if r.status_code == 202:
-        op = fab + "operations/" + r.headers["x-ms-operation-id"]
+        operation_id = r.headers["x-ms-operation-id"]
+        print("操作 ID", operation_id, flush=True)
+        op = fab + "operations/" + operation_id
 
         for i in range(40):
-            time.sleep(3)
-            d = req(op).json()
+            delay = r.headers.get("Retry-After", "")
+            time.sleep(int(delay) if delay.isdecimal() else 3)
+            r = req(op)
+            d = r.json()
             if d["status"] == "Succeeded":
                 break
             if d["status"] == "Failed":
-                print(d.get("error", {}).get("errorCode"))
+                error = d.get("error") or {}
+                print(error.get("errorCode"), repr(error.get("message", "")))
                 raise SystemExit(1)
         else:
             raise SystemExit(
@@ -92,16 +103,21 @@ def create(path, name, files):
             )
         r = req(op + "/result")
     item = r.json()
-    print("作成完了", path)
+    print("作成完了", path, item["id"], flush=True)
 
     return item["id"]
 
 
 name = "売上ダッシュボード（架空データ）"
 modelname = "売上サンプル 2025（架空データ）"
+action = f"モデル {resume} にレポートのみ作成" if resume else "モデルとレポートを新規作成"
+print("対象", ws, action)
+if input("続行する場合は CREATE と入力してください ") != "CREATE":
+    raise SystemExit()
 items = req("items").json()
 if items.get("continuationToken") or any(
-    i["displayName"] in (name, modelname) for i in items["value"]
+    i["displayName"] == name or (not resume and i["displayName"] == modelname)
+    for i in items["value"]
 ):
     raise SystemExit("同名の項目または未確認のページがあります")
 cols = ["月", "商品", "地域", "売上", "目標", "粗利"]
@@ -159,23 +175,35 @@ bim = dict(
         culture="ja-JP", defaultPowerBIDataSourceVersion="powerBI_V3", tables=[table]
     ),
 )
-mid = create(
-    "semanticModels",
-    modelname,
-    {"definition.pbism": {"version": "1.0", "settings": {}}, "model.bim": bim},
-)
-req(pbi + "datasets/" + mid + "/refreshes", {"notifyOption": "NoNotification"})
-url = pbi + "datasets/" + mid
-for _ in range(60):
-    time.sleep(5)
-    history = req(url + "/refreshes?$top=1").json()["value"]
-    if history and history[0]["status"] == "Completed":
-        break
-    if history and history[0]["status"] == "Failed":
-        raise SystemExit("更新失敗")
+if resume:
+    mid = str(resume)
+    model = req("semanticModels/" + mid).json()
+    if model["id"] != mid or model["displayName"] != modelname:
+        raise SystemExit("サンプルモデルを確認できません")
 else:
-    raise SystemExit("更新完了を確認できません")
+    mid = create(
+        "semanticModels",
+        modelname,
+        {"definition.pbism": {"version": "1.0", "settings": {}}, "model.bim": bim},
+    )
+    refreshes = pbi + "datasets/" + mid + "/refreshes"
+    refresh = req(refreshes, {"notifyOption": "NoNotification"})
+    request_id = refresh.headers.get("x-ms-request-id")
+    for _ in range(60):
+        time.sleep(5)
+        history = req(refreshes + "?$top=10").json()["value"]
+        if request_id:
+            history = [h for h in history if h.get("requestId") == request_id]
+        elif len(history) > 1:
+            raise SystemExit("対象の更新を特定できません")
+        if history and history[0]["status"] == "Completed":
+            break
+        if history and history[0]["status"] == "Failed":
+            raise SystemExit("更新失敗")
+    else:
+        raise SystemExit("更新完了を確認できません")
 
+url = pbi + "datasets/" + mid
 data = req(
     url + "/executeQueries",
     {
@@ -186,7 +214,19 @@ data = req(
         ]
     },
 ).json()
-print(data["results"][0]["tables"][0]["rows"])
+result = data["results"][0]
+if data.get("error") or result.get("error"):
+    raise SystemExit("DAX クエリに失敗しました")
+actual = result["tables"][0]["rows"]
+print(actual)
+expected = {"[Rows]": 144, "[Sales]": 36387500, "[Target]": 34344000, "[Margin]": 12366388}
+if (
+    len(actual) != 1
+    or any(actual[0].get(k) != v for k, v in expected.items())
+    or not math.isclose(actual[0].get("[Ratio]", 0), 36387500 / 34344000)
+):
+    raise SystemExit("集計値がサンプルと一致しないためレポート作成を中止します")
+
 root = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/"
 
 
@@ -198,6 +238,10 @@ pg = uuid.uuid4().hex[:20]
 folder = "definition/pages/" + pg + "/"
 files = {
     "definition.pbir": {
+        "$schema": (
+            "https://developer.microsoft.com/json-schemas/fabric/item/report/"
+            "definitionProperties/1.0.0/schema.json"
+        ),
         "version": "4.0",
         "datasetReference": {
             "byConnection": {
