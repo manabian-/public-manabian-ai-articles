@@ -2,6 +2,13 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2026年12月 | Databricks | [Databricks の CREATE OR REPLACE VIEW でビューと列のコメントは残るのか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-view-metadata-preservation/) <!-- 売上ビューを3行から東部の2行に絞り、ビューと列のコメントを別々に追います。 --> |
+| 2026年12月 | Databricks | [Delta Lake の REPLACE WHERE・REPLACE USING・REPLACE ON を比較する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-delta-selective-overwrite/) <!-- 同じ2行を再投入し、日付とIDのどちらで置換すると売上が残るかを比較します。 --> |
+| 2026年12月 | Databricks | [Databricks SQL の ANSI モードで発生するエラーと安全なデータ変換方法](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-ansi-safe-conversion/) <!-- 6件の文字列を変換して、欠損と変換失敗を分けた場合とゼロで補った場合の平均を比較します。 --> |
+| 2026年12月 | Databricks | [Databricks SQL の NOT IN で検索結果が突然0件になる理由](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-not-in-null-semantics/) <!-- 除外対象にNULLを1件足したときの6行を追い、対象側のNULLを残す条件も区別します。 --> |
+| 2026年12月 | Databricks | [Databricks SQL Statement Execution API の非同期実行とポーリングを検証する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-statement-execution-polling/) <!-- 100行の集計と構文エラーで、HTTP応答、SQLの終了状態、結果取得を区別します。 --> |
+| 2026年12月 | Databricks | [Databricks の VARIANT 型を explode で展開できない理由と解決方法](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-variant-explode/) <!-- 配列、空配列、欠損など7件から、展開後に残る行と失う行を比較します。 --> |
+| 2026年12月 | Databricks | [Databricks で日付ディメンションとタイムスタンプを正しく結合する方法](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-date-dimension-timestamp-join/) <!-- 売上7件を日付と結合し、時刻の欠落、深夜の二重計上、業務日のずれを検証します。 --> |
 | 2026年12月 | Databricks | [Delta Lake の変更データフィードでコミットバージョンを使った差分取得は安全か](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/cdf-commit-version-recovery/) <!-- 下流での部分反映による欠落と、初期スナップショットと後続コミットのバッチ境界を検証します。 --> |
 | 2026年12月 | Databricks | [Databricks SQL の BIN BY で不規則な計測データを時間帯別に按分する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/bin-by-measurement-boundaries/) <!-- 計測区間と5分枠の重なりを計算し、日付をまたぐ場合も按分後の総量を確かめます。 --> |
 | 2026年12月 | Databricks | [Databricks の search_word と search_substring は何が違うのか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/search-functions-array-boundaries/) <!-- 配列にある2語を一度に探す場合と、1語ずつ探してANDで結ぶ場合の違いを検証します。 --> |
