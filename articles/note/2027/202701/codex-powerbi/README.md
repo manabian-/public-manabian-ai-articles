@@ -98,4 +98,46 @@ ROW(
 
 [Fabric REST API の非同期処理を追跡する](https://learn.microsoft.com/en-us/rest/api/fabric/articles/long-running-operation)
 
+## 接続確認に使ったプロンプト
+
+以下は最初に送った読み取り専用の依頼です。サンプルレポートの作成は、接続確認が終わってから別途依頼しました。
+
+```text
+Codex Cloud から Power BI Service に接続してください。
+
+# 目的
+Fabric REST API および Power BI REST API の
+接続確認を実施する。
+
+# 認証方式
+Azure CLI のデバイスコード認証を使用する。
+
+# 実施手順
+1. Azure CLI のインストール状況を確認する。
+2. 未インストールの場合はインストールする。
+3. Microsoft Entra ID と各APIへの疎通を確認する。
+4. 以下のコマンドで認証を開始する。
+
+az login --use-device-code --allow-no-subscriptions
+
+5. 認証が必要になったら私に操作を依頼する。
+6. 認証完了後にテナント情報を確認する。
+7. Fabric REST API でワークスペース一覧を取得する。
+8. Power BI REST API でワークスペース一覧を取得する。
+9. 取得結果を表形式で表示する。
+
+# 制約事項
+- 読み取り操作のみ実施する。
+- レポートを作成、更新、削除しない。
+- セマンティックモデルを変更しない。
+- MCP サーバーを使用しない。
+- Power BI のブラウザー画面操作を行わない。
+- アクセストークンや認証情報を出力しない。
+- 認証情報をリポジトリに保存しない。
+
+# エラー発生時
+ネットワーク、認証、権限のどこに問題があるか
+切り分けて報告する。
+```
+
 #PowerBI #MicrosoftFabric #Codex #RESTAPI #DAX
