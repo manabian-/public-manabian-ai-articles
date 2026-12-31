@@ -1,12 +1,12 @@
-# Qiita 534 件と note 47 件を比較し、ChatGPT の記事作成プラグインを Claude Code Opus と改善した手順
+# Qiita 534 件と note 47 件を比較し、ChatGPT の記事作成プラグインを Claude Code と改善した手順
 
 この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。
 
 ## この記事の全体像
 
-manabian が Qiita に投稿した記事をもとに、note の原稿を作成する際の構成と推敲の手順を見直しました。Claude Code Opus と 20 往復して改善点を調べる過程で、Python の累乗演算子が HTML から消える不具合も見つかりました。
+manabian が Qiita に投稿した記事をもとに、note の原稿を作成する際の構成と推敲の手順を見直しました。Claude Code と 20 往復して改善点を調べる過程で、Python の累乗演算子が HTML から消える不具合も見つかりました。
 
-![過去記事の比較からテンプレートの作成、Opus との検討、更新まで](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/332dacead9fb97f611a1ff7e7814096e77950224/articles/note/2026/202612/article-plugin-review/images/01-overview.png)
+![過去記事の比較からテンプレートの作成、Claude Code との検討、更新まで](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/e967c13aab7a1ddcc0b700465b4a7b905fcf0f53/articles/note/2026/202612/article-plugin-review/images/01-overview.png)
 
 図の 30 は、5 種類の入力を 3 種類の要素に記載し、表示用とコピー用の HTML をそれぞれ確認した箇所数です。
 
@@ -40,12 +40,16 @@ Qiita の各記事を、読者が知りたいことに応じて 1 件ずつ分�
 
 note 用の manabian-ai-note は、概要を書く前にこのプラグインを参照します。「manabian 記事テンプレート」を単体で使うときは AI 作成の定型文を省きますが、note ではこの記事の冒頭にある注記を最優先で残し、その後の文章を推敲します。
 
-## Claude Code Opus に何を渡したか
+## Codex から Claude Code にレビューを依頼する方法
 
-ChatGPT 側で両プラグインの設定ファイルを取り出し、質問ごとに該当する部分を渡しました。Claude Code の呼び出しには下記のコマンドを使いました。
+Codex Cloud の実行環境に Claude Code をインストールしておくと、Codex から `claude -p` を実行してレビューを依頼できます。環境の設定方法と、SQL のレビュー結果を Codex が検証する手順は、下記の Qiita 記事で紹介しています。
+
+[Codex Cloud から Claude Code を実行して、議論やコードレビューを依頼する方法](https://qiita.com/manabian/items/f407a8364f552bc5c4af)
+
+今回は、Codex が 2 つのプラグインの設定ファイルから、質問に関係する部分を抜き出して Claude Code に渡しました。下記はモデルの指定を省いた呼び出し例です。
 
 ```bash
-claude -p --model opus --tools '' --strict-mcp-config --setting-sources '' --output-format json
+claude -p --tools '' --strict-mcp-config --setting-sources '' --output-format json
 ```
 
 標準入力には、それまでの質問と回答、今回の質問、関連する設定やテスト結果を連結しました。依頼 1 件と有効な回答 1 件を 1 往復とし、応答のモデル名も確認しました。
@@ -54,7 +58,7 @@ claude -p --model opus --tools '' --strict-mcp-config --setting-sources '' --out
 
 そこで、7 種類のテンプレートと 2 種類の手順、合計 9 ファイルの差分を取りました。異なっていたのは技術検証と共通レビューの 2 ファイルです。AI 作成注記の扱いを変更した際、同梱版の共通レビューから「原本・引用は改変しない。」という一文も抜けていました。note 本体の引用保護の指示は残っていました。
 
-17 往復目に差分を渡すと、Opus は毎回の照合案を撤回しました。抜けた一文を戻し、テンプレートを更新するときに 9 ファイルを比較するようにしました。
+17 往復目に差分を渡すと、Claude Code は毎回の照合案を撤回しました。抜けた一文を戻し、テンプレートを更新するときに 9 ファイルを比較するようにしました。
 
 ## 原稿に累乗式を 2 つ書くと演算子が消える
 
@@ -72,11 +76,11 @@ note に貼り付ける HTML を作成する処理に、下記の 1 行を渡し
 
 1 つ目の式にある `**` が太字の開始、2 つ目の式にある `**` が終了として処理されています。同じ段落に `x ** 2` だけを書いた場合は、対になるもう一つの記号がないため、この不具合を見落とします。
 
-![修正前は両方の累乗演算子が消え、修正後は x ** 2 と y ** 2 が残る](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/332dacead9fb97f611a1ff7e7814096e77950224/articles/note/2026/202612/article-plugin-review/images/02-code.png)
+![修正前は両方の累乗演算子が消え、修正後は x ** 2 と y ** 2 が残る](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/e967c13aab7a1ddcc0b700465b4a7b905fcf0f53/articles/note/2026/202612/article-plugin-review/images/02-code.png)
 
 2 つの式を別々にバッククォートで囲んでも、修正前は式をまたいで太字に変換していました。
 
-11 往復目に Opus から出た正規表現の修正案を一時ファイルで試しました。最終的な実装では、先にバッククォートで囲んだ部分を分け、その外側にある太字記号だけを対にしました。修正後は下記のようになります。
+11 往復目に Claude Code から出た正規表現の修正案を一時ファイルで試しました。最終的な実装では、先にバッククォートで囲んだ部分を分け、その外側にある太字記号だけを対にしました。修正後は下記のようになります。
 
 ```html
 <code>x ** 2</code> と <code>y ** 2</code>
@@ -88,7 +92,7 @@ note に貼り付ける HTML を作成する処理に、下記の 1 行を渡し
 
 ## プラグインに反映した内容
 
-20 往復目に、Opus は公開範囲の明確化、コードの保護、同梱版の差分確認、冒頭の重複解消を優先し、残り 3 項目の採用は見送るよう提案しました。
+20 往復目に、Claude Code は公開範囲の明確化、コードの保護、同梱版の差分確認、冒頭の重複解消を優先し、残り 3 項目の採用は見送るよう提案しました。
 
 保存済みの原稿を確認すると、筆者が疑問を持った経緯を記した記事や、画像の掲載順がファイルの連番と異なる記事がありました。そこで、本人の判断理由を残す手順、実行結果と画像の対応付け、比較記事で型を選ぶ基準も、該当する場合に限って使うようにしました。
 
