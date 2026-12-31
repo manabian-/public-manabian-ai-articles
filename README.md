@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Oracle Database から Databricks へ　カーソル処理は移行の壁になるか？ 1,000件で性能を検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/oracle-databricks-cursor/) <!-- Databricks Free Edition で1,000件の売上明細を使い、FOR 文で1行ずつ加算する場合と COUNT・SUM で一括集計する場合の性能を比較しました。 --> |
 | 2026年12月 | ChatGPT | [Qiita 534 件と note 47 件を比較し、ChatGPT の記事作成プラグインを Claude Code と改善した手順](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/article-plugin-review/) <!-- 記事の型を7種類に分け、note用の原稿から累乗演算子が消える不具合を再現して修正しました。 --> |
 | 2026年12月 | Databricks | [Databricks の CREATE OR REPLACE VIEW でビューと列のコメントは残るのか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-view-metadata-preservation/) <!-- 売上ビューを3行から東部の2行に絞り、ビューと列のコメントを別々に追います。 --> |
 | 2026年12月 | Databricks | [Delta Lake の REPLACE WHERE・REPLACE USING・REPLACE ON を比較する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/kb-delta-selective-overwrite/) <!-- 同じ2行を再投入し、日付とIDのどちらで置換すると売上が残るかを比較します。 --> |
