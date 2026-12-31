@@ -9,6 +9,7 @@ az login --use-device-code --allow-no-subscriptions を実行する。
 
 import argparse
 import math
+import re
 import subprocess as sp, requests, json, base64, time
 import os, uuid
 
@@ -32,7 +33,22 @@ pbi = "https://api.powerbi.com/v1.0/myorg/groups/" + ws + "/"
 base = fab + "workspaces/" + ws + "/"
 
 
-def req(path="", body=None):
+def error_code(data):
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except ValueError:
+            return "不明"
+    if isinstance(data, dict):
+        error = data.get("error") or data
+        if isinstance(error, dict):
+            code = error.get("errorCode") or error.get("code")
+            if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,90}", code):
+                return code
+    return "不明"
+
+
+def req(path="", body=None, *, stage="項目の確認"):
     url = path if path.startswith("https:") else base + path
     if not url.startswith((fab, pbi)):
         raise ValueError("送信先を確認してください")
@@ -55,17 +71,24 @@ def req(path="", body=None):
         ],
         text=True,
     ).strip()
-    r = requests.request(
-        "GET" if body is None else "POST",
-        url,
-        headers={"Authorization": "Bearer " + auth},
-        json=body,
-        timeout=60,
-        allow_redirects=False,
-    )
-    print(r.status_code, flush=True)
+    try:
+        r = requests.request(
+            "GET" if body is None else "POST",
+            url,
+            headers={"Authorization": "Bearer " + auth},
+            json=body,
+            timeout=60,
+            allow_redirects=False,
+        )
+    except requests.RequestException:
+        raise SystemExit(f"{stage} 通信エラー。再送前に処理状態を確認してください") from None
+    print(stage, "HTTP", r.status_code, flush=True)
     if not 200 <= r.status_code < 300:
-        raise SystemExit(1)
+        try:
+            code = error_code(r.json())
+        except ValueError:
+            code = "不明"
+        raise SystemExit(f"{stage} エラーコード {code}")
     return r
 
 
@@ -80,7 +103,8 @@ def create(path, name, files):
         )
         for k, v in files.items()
     ]
-    r = req(path, dict(displayName=name, definition=dict(parts=parts)))
+    stage = "モデル作成" if path == "semanticModels" else "レポート作成"
+    r = req(path, dict(displayName=name, definition=dict(parts=parts)), stage=stage)
     if r.status_code == 202:
         operation_id = r.headers["x-ms-operation-id"]
         print("操作 ID", operation_id, flush=True)
@@ -89,19 +113,17 @@ def create(path, name, files):
         for i in range(40):
             delay = r.headers.get("Retry-After", "")
             time.sleep(int(delay) if delay.isdecimal() else 3)
-            r = req(op)
+            r = req(op, stage=stage + "の状態照会")
             d = r.json()
             if d["status"] == "Succeeded":
                 break
             if d["status"] == "Failed":
-                error = d.get("error") or {}
-                print(error.get("errorCode"), repr(error.get("message", "")))
-                raise SystemExit(1)
+                raise SystemExit(f"{stage} Failed エラーコード {error_code(d)}")
         else:
             raise SystemExit(
                 "処理中の可能性があります。再作成前に状態を確認してください"
             )
-        r = req(op + "/result")
+        r = req(op + "/result", stage=stage + "の結果取得")
     item = r.json()
     print("作成完了", path, item["id"], flush=True)
 
@@ -187,19 +209,20 @@ else:
         {"definition.pbism": {"version": "1.0", "settings": {}}, "model.bim": bim},
     )
     refreshes = pbi + "datasets/" + mid + "/refreshes"
-    refresh = req(refreshes, {"notifyOption": "NoNotification"})
+    refresh = req(refreshes, {"notifyOption": "NoNotification"}, stage="データ更新")
     request_id = refresh.headers.get("x-ms-request-id")
+    if not request_id:
+        raise SystemExit("更新要求 ID がありません。更新履歴を確認してください")
+    print("更新要求 ID", request_id, flush=True)
     for _ in range(60):
         time.sleep(5)
-        history = req(refreshes + "?$top=10").json()["value"]
-        if request_id:
-            history = [h for h in history if h.get("requestId") == request_id]
-        elif len(history) > 1:
-            raise SystemExit("対象の更新を特定できません")
+        history = req(refreshes + "?$top=10", stage="更新履歴の確認").json()["value"]
+        history = [h for h in history if h.get("requestId") == request_id]
         if history and history[0]["status"] == "Completed":
             break
         if history and history[0]["status"] == "Failed":
-            raise SystemExit("更新失敗")
+            code = error_code(history[0].get("serviceExceptionJson"))
+            raise SystemExit(f"更新失敗 エラーコード {code}")
     else:
         raise SystemExit("更新完了を確認できません")
 
@@ -213,12 +236,17 @@ data = req(
             }
         ]
     },
+    stage="DAX クエリ",
 ).json()
+if data.get("error") or not data.get("results"):
+    raise SystemExit(f"DAX クエリ失敗 エラーコード {error_code(data)}")
 result = data["results"][0]
-if data.get("error") or result.get("error"):
-    raise SystemExit("DAX クエリに失敗しました")
-actual = result["tables"][0]["rows"]
-print(actual)
+if result.get("error") or not result.get("tables"):
+    raise SystemExit(f"DAX クエリ失敗 エラーコード {error_code(result)}")
+table_result = result["tables"][0]
+if table_result.get("error"):
+    raise SystemExit(f"DAX クエリ失敗 エラーコード {error_code(table_result)}")
+actual = table_result.get("rows", [])
 expected = {"[Rows]": 144, "[Sales]": 36387500, "[Target]": 34344000, "[Margin]": 12366388}
 if (
     len(actual) != 1
@@ -227,6 +255,7 @@ if (
 ):
     raise SystemExit("集計値がサンプルと一致しないためレポート作成を中止します")
 
+print("集計値を確認", {k: actual[0][k] for k in expected}, actual[0]["[Ratio]"])
 root = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/"
 
 
