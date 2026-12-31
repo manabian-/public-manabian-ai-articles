@@ -58,11 +58,47 @@
 {% if page.home %}
 {{ content }}
 {% else %}
+{% if page.url contains '/kb-delta-selective-overwrite/' %}
+<div style="position:sticky;top:0;background:white;padding:10px 0;z-index:2">
+  <button type="button" id="copy-note" style="cursor:pointer;background:#08685e;color:white;padding:10px 14px;border:0;border-radius:6px;font:bold 15px system-ui">図表付きで本文をコピー</button>
+  <span role="status" id="copy-status"></span>
+</div>
+{% endif %}
 <article>
 {% unless content contains '<h1' %}<h1>{{ headline }}</h1>{% endunless %}
 <img src="{{ canonical }}images/cover.png" alt="">
 {{ content }}
 </article>
+{% if page.url contains '/kb-delta-selective-overwrite/' %}
+<script>
+document.getElementById('copy-note').addEventListener('click', async () => {
+  const status = document.getElementById('copy-status');
+  const body = document.querySelector('article').cloneNode(true);
+  body.querySelectorAll('h1, :scope > img, .anchorjs-link').forEach(node => node.remove());
+  const last = body.lastElementChild;
+  if (last && last.textContent.trim().startsWith('#Databricks ')) last.remove();
+  body.querySelectorAll('pre').forEach(pre => {
+    const block = document.createElement('pre');
+    const code = document.createElement('code');
+    code.textContent = pre.textContent;
+    block.append(code);
+    (pre.closest('div.highlighter-rouge') || pre).replaceWith(block);
+  });
+  body.querySelectorAll('[class],[id],[style]').forEach(el => {
+    for (const key of ['class','id','style']) el.removeAttribute(key);
+  });
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([body.innerHTML], {type:'text/html'}),
+      'text/plain': new Blob([Array.from(body.children, el => el.textContent).join('\n\n')], {type:'text/plain'})
+    })]);
+    status.textContent = '本文と画像' + body.querySelectorAll('img').length + '点をコピーしました';
+  } catch {
+    status.textContent = 'ブラウザーでクリップボードへの書き込みを許可してください';
+  }
+});
+</script>
+{% endif %}
 {% endif %}
 </main>
 <footer><a href="{{ '/' | relative_url }}">記事一覧</a><span>manabian.AI</span></footer>
