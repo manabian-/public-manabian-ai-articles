@@ -26,6 +26,13 @@ defaults:
       path: "translations/medium/2026/202612/genie-one-memory"
     values:
       lang: en
+include:
+  - "articles/note/2027/202701/agent-bricks-01-model/agent-bricks-01-model.html"
+  - "articles/note/2027/202701/agent-bricks-02-apps/agent-bricks-02-apps.html"
+  - "articles/note/2027/202701/agent-bricks-03-memory/agent-bricks-03-memory.html"
+  - "articles/note/2027/202701/agent-bricks-04-sessions/agent-bricks-04-sessions.html"
+  - "articles/note/2027/202701/agent-bricks-05-recall/agent-bricks-05-recall.html"
+  - "articles/note/2027/202701/agent-bricks-06-dreamer/agent-bricks-06-dreamer.html"
 exclude:
   - "articles/**/*.html"
   - "translations/**/*.html"
