@@ -65,11 +65,7 @@ FROM m5 ORDER BY w.start;
 
 `window` は移動幅を省くと重ならない区間を作ります。[PySpark の window リファレンス](https://docs.databricks.com/aws/en/pyspark/reference/functions/window)では開始を含み、終了を含みません。実測でも 09:04:59 の30は最初の区間、09:05:00 の40は次の区間に入りました。
 
-| 開始時刻 | 合計 | 件数 | 平均 | 顧客数 | 顧客 |
-|---|---:|---:|---:|---:|---|
-| 09:00 | 60 | 3 | 20 | 2 | A、B |
-| 09:05 | 90 | 2 | 45 | 2 | A、C |
-| 09:10 | 60 | 1 | 60 | 1 | B |
+![5分ごとの売上と顧客数](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/rollup-window-grains/images/02-table.png)
 
 ## 行数を減らしても平均と顧客数を保てるか
 
@@ -84,11 +80,7 @@ SELECT
 FROM m5;
 ```
 
-| 粒度 | 集計行数 | 平均の単純平均 | 合計÷件数 | 顧客数の和 | 重複を除いた人数 |
-|---|---:|---:|---:|---:|---:|
-| 1分 | 5 | 39 | 35 | 6 | 3 |
-| 5分 | 3 | 約41.67 | 35 | 5 | 3 |
-| 1時間 | 1 | 35 | 35 | 3 | 3 |
+![集計粒度別の平均と顧客数](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/rollup-window-grains/images/03-table.png)
 
 いずれも6件、合計210を復元でき、集計行数は手計算の5、3、1と一致しました。明細がない区間は生成されません。各テーブルの金額合計に対する `EXPLAIN` では、いずれも `PhotonScan` と `PhotonAgg` を確認しました。表は再集計対象の論理行数です。物理的に読んだバイト数や実行時間は比較していません。
 
@@ -107,12 +99,7 @@ WHERE event_time >= TIMESTAMP '2027-01-01 09:03:00'
 
 先ほどの再集計クエリにも、次の条件を1つずつ付けて比べました。表中の L と U はそれぞれ上の開始時刻と終了時刻の TIMESTAMP リテラルに置き換えます。
 
-| 集計対象 | 条件 | 集計行数 | 金額合計 |
-|---|---|---:|---:|
-| 1分 | `w.start >= L AND w.end <= U` | 2 | 70 |
-| 5分 | `w.start >= L AND w.end <= U` | 0 | NULL |
-| 5分 | `w.start < U AND w.end > L` | 2 | 150 |
-| 5分 | `w.start >= L AND w.start < U` | 1 | 90 |
+![09:03 以上 09:08 未満の集計条件](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/rollup-window-grains/images/04-table.png)
 
 完全に含まれる5分区間が0行のとき、実測では `SUM(n)` も NULL でした。これは期間内の明細が0件という意味ではありません。集計区間が指定期間を正しくカバーし、かつ明細が本当に0件なら、件数を `COUNT(*)` と同じ0にする設計例は `COALESCE(SUM(n), 0)` です。別の対照試験で、09:00 の1件だけを持つ CTE から 09:05 以上 09:10 未満を選ぶと、明細の件数は0、`SUM(n)` は NULL、補正後は0でした。集計行がないだけでは更新漏れと区別できないので、明細や更新完了の記録を確認してください。一部の区間だけ更新が漏れると合計が NULL にならないこともあり、COALESCE では検知できません。更新漏れの検知は未検証です。
 
@@ -155,10 +142,7 @@ INSERT INTO events VALUES
 
 明細には `event_time >= L AND event_time < U`、集計には `w.start >= L AND w.end <= U` を指定しました。予想どおり、次の値はどちらから計算しても一致しました。
 
-| 開始以上・終了未満 | 集計元 | 集計行数 | 明細件数 | 合計 | 平均 | 重複を除いた顧客数 |
-|---|---|---:|---:|---:|---:|---:|
-| 09:05〜09:10 | 5分 | 1 | 2 | 90 | 45 | 2 |
-| 09:00〜11:00 | 1時間 | 2 | 7 | 280 | 40 | 3 |
+![期間の両端を集計区間にそろえた結果](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/rollup-window-grains/images/05-table.png)
 
 終了時刻ちょうどの11:00の80は含みません。2時間分の平均を単純に平均すると52.5、人数の和は4人です。期間の両端が合っていても、平均は合計と件数、人数は顧客 ID から求める必要があります。
 

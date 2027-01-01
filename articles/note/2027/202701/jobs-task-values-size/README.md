@@ -80,17 +80,7 @@ dbutils.notebook.exit(json.dumps({"chars": len(value), "bytes": size, "match": v
 
 次の「一致」は送信と受信がともに成功し、受信した文字列が想定した全文と一致したことを示します。「送信失敗」は set が失敗し、後続の get は実行されなかったケースです。
 
-| JSON バイト数 | 環境 5 指定 | 環境 6 指定 |
-|---:|---|---|
-| 49,343 | 一致 | 一致 |
-| 49,344 | 一致 | 一致 |
-| 49,345 | 一致 | 一致 |
-| 65,536 | 一致 | 一致 |
-| 1,048,576 | 一致 | 一致 |
-| 7,999,999 | 未実施 | 一致 |
-| 8,000,000 | 一致 | 一致 |
-| 8,000,001 | 送信失敗 | 送信失敗 |
-| 8,388,607 ～ 8,388,609 の各値 | 未実施 | 送信失敗 |
+![タスク値の送受信と JSON サイズ](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/jobs-task-values-size/images/02-table.png)
 
 環境 6 で 7,999,998 文字を送ったときの受信結果です。
 
@@ -143,13 +133,7 @@ dbutils.notebook.exit(json.dumps({"chars": n, "bytes": size, "all_x": value == "
 
 JSON の `\u007b` と `\u007d` は左右の波括弧です。API に JSON で渡す例なので、画面の入力欄には上記の波括弧を使った式を指定します。タスクの成功だけで判断せず、`all_x` が true、`chars` が 9998、`bytes` が 10000 であることを確認してください。
 
-| 送信文字数 | JSON バイト数 | get | 動的値参照（input だけ） |
-|---:|---:|---|---|
-| 9,997 | 9,999 | 一致 | 一致 |
-| 9,998 | 10,000 | 一致 | 一致 |
-| 9,999 | 10,001 | 一致 | 参照失敗 |
-| 10,000 | 10,002 | 一致 | 参照失敗 |
-| 10,001 | 10,003 | 一致 | 参照失敗 |
+![get と動的値参照の比較](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/jobs-task-values-size/images/03-table.png)
 
 参照失敗のメッセージには `exceeds the limit of 10000 characters` とありました。この例では引用符を含む JSON が 10,000 文字を超える位置と失敗の境界が一致しました。内部の計数方法や、マルチバイト文字でも同じ関係になるかは未確認です。
 

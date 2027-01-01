@@ -30,14 +30,7 @@ v1 の `POST /api/2.0/sql/statements` に `INLINE` と `JSON_ARRAY` を指定し
 
 事前に、API の上限が SQL の結果件数を下回る C だけで切り捨てが起こると予想しました。全ケースが `SUCCEEDED` で、いずれも1回のポーリングで完了を確認しました。
 
-| 条件 | SQL LIMIT | row_limit | truncated | total_row_count | 取得行数 | 金額合計 |
-|---|---:|---:|---|---:|---:|---:|
-| A | なし | なし | false | 10 | 10 | 450 |
-| B | 3 | なし | false | 3 | 3 | 30 |
-| C | なし | 3 | true | 3 | 3 | 30 |
-| D | なし | 10 | false | 10 | 10 | 450 |
-| E | なし | 11 | false | 10 | 10 | 450 |
-| F | 2 | 3 | false | 2 | 2 | 10 |
+![SQL と API の上限による取得結果の違い](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/statement-row-limit/images/02-table.png)
 
 予想どおり C だけが true でした。今回の INLINE・1チャンクの観測で、C の `total_row_count` は切り捨て前の10ではなく、取得した3と同じ値です。件数を照合しても、合計450のはずのレポートに30を載せてしまう危険が残ります。一方で B と F は SQL が求めた全行を取得できています。全件集計のつもりで SQL に LIMIT を残したミスは、このフラグでは検知できません。
 

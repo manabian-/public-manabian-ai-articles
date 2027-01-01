@@ -47,11 +47,7 @@ AS SELECT 1 AS id, 200 AS amount;
 
 ビューのコメントは A と B で保持され、C で消えると予想しました。実測は予想と一致し、列のコメントにも同じ差が出ました。
 
-|置換時の指定|amount の値|ビューのコメント|amount のコメント|
-|---|---:|---|---|
-|A 省略|200|sales_v1|initial_amount|
-|B `COPY *`|200|sales_v1|initial_amount|
-|C `NOCOPY *`|200|NULL|NULL|
+![ビュー置換後のコメント](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/view-copy-columns/images/02-table.png)
 
 ## 金額列が2列目から3列目に移ったらどうなるか
 
@@ -79,12 +75,7 @@ CREATE OR REPLACE VIEW sales_b COPY *
 AS SELECT 1 AS id, 5 AS fee, 200 AS amount;
 ```
 
-|操作後|返った値を列順に表示|ビューのコメント|amount のコメント|
-|---|---|---|---|
-|コメントを更新|1, 200|sales_v2|revised_amount|
-|fee を追加|1, 5, 200|sales_v2|revised_amount|
-|amount を削除|1, 5|sales_v2|列自体がない|
-|amount を再追加|1, 5, 200|sales_v2|NULL|
+![列の追加・削除とコメントの変化](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/view-copy-columns/images/03-table.png)
 
 最後の置換は正常に完了しました。ところが、説明も復元するつもりなら、この SQL では不十分です。削除直後のビューに、説明を引き継げる金額列がなかったためと考えられます。以前の定義に戻す変更では、列の説明も明示しておくと、今回のような欠落を防げると考えられます。再追加と同時にコメントを指定する方法は未検証です。
 

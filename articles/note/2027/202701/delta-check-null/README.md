@@ -52,12 +52,7 @@ INSERT INTO c VALUES (4, NULL);
 SELECT id, amount, amount >= 0 AS nonnegative FROM c ORDER BY id;
 ```
 
-| テーブル | 100 | 0 | -1 | NULL | 予想 → 実測 |
-|---|---|---|---|---|---|
-| A 制約なし | 成功 | 成功 | 成功 | 成功 | 4 → 4行 |
-| B NOT NULL | 成功 | 成功 | 成功 | 失敗 | 3 → 3行 |
-| C 非負 | 成功 | 成功 | 失敗 | 失敗 | 2 → 2行 |
-| D NULL または非負 | 成功 | 成功 | 失敗 | 成功 | 3 → 3行 |
+![制約別の書き込み結果と行数](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/delta-check-null/images/02-table.png)
 
 B の失敗は `DELTA_NOT_NULL_CONSTRAINT_VIOLATED`。C と D の失敗はすべて `DELTA_VIOLATE_CONSTRAINT_WITH_VALUES` でした。制約のない A で `amount >= 0` を調べると、-1 は FALSE、NULL は NULL（UNKNOWN）でした。C の条件式ではどちらも TRUE になりません。D では NULL を格納でき、読み出した行の `amount >= 0` は NULL のままでした。
 

@@ -78,15 +78,7 @@ FROM src, LATERAL explode(
 ) AS e;
 ```
 
-| 入力 | 方法1 | 方法2 | from_json |
-|---|---|---|---|
-| 1 先ほどの配列 | 2行 | 2行 | 2行 |
-| 2 `{"items":[]}` | 0行 | 0行 | 0行 |
-| 3 `{}` | 0行 | 0行 | 0行 |
-| 4 `{"items":null}` | 0行 | 0行 | 0行 |
-| 5 `{"items":{"a":1,"b":2}}` | 変換失敗 | 2行 | 0行 |
-| 6 `{"items":123}` | 変換失敗 | 0行 | 0行 |
-| 7 SQL NULL | 0行 | 0行 | 0行 |
+![入力の種類と展開後の行数](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/variant-items-types/images/02-table.png)
 
 空配列が0行、方法2でオブジェクトが2行、数値が0行という予想に一致しました。5番で方法2が返したのはキー a と b、値1と2で、数量はどちらも NULL でした。注文が2件あるとは判断できません。
 
@@ -112,11 +104,7 @@ FROM src;
 {"items":[{"id":1,"qty":2},{"id":2,"qty":"3"}]}
 ```
 
-| 方法 | id が1の数量 | id が2の数量 | 合計 |
-|---|---|---|---|
-| 配列に変換後、数量を INT で取得 | 2 | 3 | 5 |
-| variant_explode 後、数量を INT で取得 | 2 | 3 | 5 |
-| from_json で qty を INT に指定 | 2 | NULL | 2 |
+![数量に文字列が混ざる場合の集計](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/62a99686cea01f3604ed8680173e4ddd9fecd8c3/articles/note/2027/202701/variant-items-types/images/03-table.png)
 
 今回の `from_json` は既定の PERMISSIVE モードです。2行目の id は残り、数量だけが NULL になっていました。SUM の対象になったのは1行目の数量だけです。数値に変換できない別の文字列や異なるモードは試していません。
 
