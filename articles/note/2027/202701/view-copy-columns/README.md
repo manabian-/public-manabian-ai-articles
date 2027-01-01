@@ -20,7 +20,11 @@
 
 同じ定義の永続ビューを3個作り、金額を100から200に変更します。初期のビューコメントは `sales_v1`、金額列のコメントは `initial_amount` です。置換時にはどちらも書きません。
 
-空の検証用スキーマを選び、以下の初期定義を `sales_a`、`sales_b`、`sales_c` の3つの名前で実行します。名前が既存のビューと重なる場合は中止してください。
+初回はカタログを指定せずに `CREATE SCHEMA` を実行し、`NO_SUCH_CATALOG_EXCEPTION` で失敗しました。そこで検証用カタログを作成し、カタログ名を指定してスキーマを作成しました。ビューの指定には完全修飾名を使いました。
+
+以下はそれらを省略し、確認用のクエリも読みやすく整理した例です。短縮版そのものは未実行です。同名の一時ビューがないセッションを用意します。`USE CATALOG` で利用可能な Unity Catalog のカタログを、`USE SCHEMA` で空の検証用スキーマを選び、以下の初期定義を `sales_a`、`sales_b`、`sales_c` の3つの名前で実行します。名前が既存のビューと重なる場合は中止してください。
+
+同じセッションで1文ずつ確認してください。途中から再実行すると、置換直前の列や説明が変わります。やり直す際は、自分で作成した検証ビューだけを削除し、初期定義から始めます。
 
 ```sql
 CREATE VIEW sales_a (id, amount COMMENT 'initial_amount')
@@ -51,7 +55,7 @@ AS SELECT 1 AS id, 200 AS amount;
 
 ## 金額列が2列目から3列目に移ったらどうなるか
 
-ここからは B だけを使います。まず、コメントを明示して更新します。次に `id` と `amount` の間に手数料の `fee` を追加します。各文の直後で結果を確認します。
+ここからは同じ B に対し、次の4段階の置換を順に各1回実行しました。まず、コメントを明示して更新します。次に `id` と `amount` の間に手数料の `fee` を追加します。各文の直後で結果を確認します。
 
 ```sql
 CREATE OR REPLACE VIEW sales_b
@@ -82,7 +86,7 @@ AS SELECT 1 AS id, 5 AS fee, 200 AS amount;
 |amount を削除|1, 5|sales_v2|列自体がない|
 |amount を再追加|1, 5, 200|sales_v2|NULL|
 
-最後の置換は正常に完了しました。ところが、説明も復元するつもりなら、この SQL では不十分です。削除直後のビューには引き継げる金額列がありません。以前の定義に戻す変更では、列の説明も明示しておくと、今回のような欠落を防げると考えられます。再追加と同時にコメントを指定する方法は未検証です。
+最後の置換は正常に完了しました。ところが、説明も復元するつもりなら、この SQL では不十分です。削除直後のビューに、説明を引き継げる金額列がなかったためと考えられます。以前の定義に戻す変更では、列の説明も明示しておくと、今回のような欠落を防げると考えられます。再追加と同時にコメントを指定する方法は未検証です。
 
 ## どこを確認すれば欠落に気付けるか
 
@@ -102,11 +106,13 @@ WHERE t.table_schema = current_schema()
 ORDER BY c.ordinal_position;
 ```
 
-再追加後、`amount` の行は `sales_b | sales_v2 | amount | NULL` でした。`SHOW CREATE TABLE` にもビューの `COMMENT 'sales_v2'` だけが残りました。
+結果は1列につき1行で、ビューの説明は各行に表示されます。削除後は2行で、`amount` の行がありません。再追加後は3行になり、`amount` の行は `sales_b | sales_v2 | amount | NULL` でした。`SHOW CREATE TABLE` では、ビューの `COMMENT 'sales_v2'` が残り、復活した `amount` の列定義には `COMMENT` 句がありませんでした。結果が0行なら、まず参照先のカタログ、スキーマ、ビュー名と権限を確認してください。
 
 ## 実行条件と適用範囲
 
 2027年1月1日（日本時間）、AI エージェントが AWS の Serverless SQL Warehouse（Current）で合成データを使って実行しました。`current_version()` は SQL 2026.49、DBR は NULL でした。別途 Serverless Jobs（DBR `19.19.x-aarch64-photon-scala2.13`）でも `CREATE OR REPLACE VIEW {view} AS SELECT 1 AS id, 200 AS amount`（`{view}` は検証ビューの完全修飾名）を実行し、100から200に変わった後も両コメントが残ることを確認しました。
+
+Jobs で試したのは、この句を省略した置換だけです。3条件の比較と列の変更は SQL Warehouse でのみ実行しました。クラシックコンピュートの DBR 19 は未検証です。
 
 [KB の変更予告](https://kb.databricks.com/dbsql/upcoming-change-to-create-or-replace-view-metadata-preservation) の最終公開は2026年10月13日です。SQL と [Serverless のリリースノート](https://docs.databricks.com/aws/en/release-notes/serverless/) には12月2日付で既定の保持動作が記載されています。12月23日は CREATE VIEW リファレンスの更新日です。
 
@@ -114,6 +120,6 @@ ORDER BY c.ordinal_position;
 
 既存スキーマでは通常、`USE CATALOG`、`USE SCHEMA`、スキーマ上の `CREATE TABLE` が必要です。[CREATE VIEW の OR REPLACE 節](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-view)によると、置換には所有権か `MANAGE` が必要で、置換した主体が所有者になります。今回は専用カタログとスキーマも作成・削除できる同一主体で実行しました。
 
-[SQL のリリースノート](https://docs.databricks.com/aws/en/sql/release-notes/2026)によると、`NOCOPY *` はコメントに加えて付与済みの権限と通常のタグも削除します。例外として governed tag は保持され、付与された列をそのまま削除すると `CANNOT_DROP_TAGGED_COLUMN` になります。今回、権限やタグの変更、タグ付き列の削除は試していません。
+[SQL のリリースノート](https://docs.databricks.com/aws/en/sql/release-notes/2026)によると、`NOCOPY *` はコメントに加えてビューに直接付与された権限とビューの通常のタグも削除します。[KB の説明](https://kb.databricks.com/dbsql/upcoming-change-to-create-or-replace-view-metadata-preservation)にあるとおり、カタログやスキーマから継承する権限とは区別してください。例外として governed tag は保持され、付与された列をそのまま削除すると `CANNOT_DROP_TAGGED_COLUMN` になります。今回、権限やタグの変更、タグ付き列の削除は試していません。
 
 #Databricks #DatabricksSQL #UnityCatalog #SQL #データガバナンス

@@ -10,7 +10,7 @@ AI エージェントが Delta テーブルへの書き込みを実行し、結�
 
 金額の負数だけを防ぐつもりで `CHECK (amount >= 0)` を設定すると、未確定の金額を NULL で登録できるでしょうか。
 
-Databricks SQL で Delta テーブルに書き込むと、**NULL も拒否されました**。列の `IS_NULLABLE` が YES でも、CHECK の判定を通るとは限りません。NULL を許すには、今回の条件なら `CHECK (amount IS NULL OR amount >= 0)` と書けます。
+AWS 版 Databricks SQL 2026.49 で Delta テーブルに書き込むと、**NULL も拒否されました**。列の `IS_NULLABLE` が YES でも、CHECK の判定を通るとは限りません。NULL を許すには、今回の条件なら `CHECK (amount IS NULL OR amount >= 0)` と書けます。
 
 [ADD CONSTRAINT の公式仕様](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-alter-table-add-constraint)では、CHECK を満たすには式が TRUE になる必要があります。そこで、同じ4つの値を制約の異なる4テーブルに書き込みました。
 
@@ -30,7 +30,7 @@ SELECT
 
 ## 1行ずつ書き込むと何が残るか
 
-実機では専用カタログとスキーマを新設しました。実行時は完全修飾名を使い、掲載時に短縮しました。API では各リクエストでカタログとスキーマを指定するか、完全修飾名を使ってください。以下はそのスキーマを選択済みとした再現用 SQL です。空の検証用スキーマを使ってください。SQL Warehouse の CAN USE、対象の USE CATALOG、USE SCHEMA、CREATE TABLE が必要です。カタログから新設する場合は CREATE CATALOG も必要です。ここでは作成者自身がテーブルを操作します。
+実機では専用カタログとスキーマを新設しました。検証テーブルと情報スキーマの参照にはカタログ名を付け、掲載時に短縮しました。掲載例を API で実行する場合は、各リクエストで対象のカタログとスキーマを指定してください。以下はそのスキーマを選択済みとした再現用 SQL です。空の検証用スキーマを使ってください。SQL Warehouse の CAN USE、対象の USE CATALOG、USE SCHEMA、CREATE TABLE が必要です。既存カタログにスキーマを新設する場合は CREATE SCHEMA、カタログから新設する場合は CREATE CATALOG も必要です。ここでは作成者自身がテーブルを操作します。
 
 ```sql
 CREATE TABLE a (id INT, amount INT) USING DELTA;
@@ -59,9 +59,11 @@ SELECT id, amount, amount >= 0 AS nonnegative FROM c ORDER BY id;
 | C 非負 | 成功 | 成功 | 失敗 | 失敗 | 2 → 2行 |
 | D NULL または非負 | 成功 | 成功 | 失敗 | 成功 | 3 → 3行 |
 
-B の失敗は `DELTA_NOT_NULL_CONSTRAINT_VIOLATED`。C と D の失敗はすべて `DELTA_VIOLATE_CONSTRAINT_WITH_VALUES` でした。C で -1 と NULL はそれぞれ FALSE と UNKNOWN に対応し、どちらも TRUE になりません。D では NULL を格納でき、読み出した行の `amount >= 0` は NULL のままでした。
+B の失敗は `DELTA_NOT_NULL_CONSTRAINT_VIOLATED`。C と D の失敗はすべて `DELTA_VIOLATE_CONSTRAINT_WITH_VALUES` でした。制約のない A で `amount >= 0` を調べると、-1 は FALSE、NULL は NULL（UNKNOWN）でした。C の条件式ではどちらも TRUE になりません。D では NULL を格納でき、読み出した行の `amount >= 0` は NULL のままでした。
 
 ## 既存の違反行や、正常行を含む一括登録はどうなるか
+
+この節も1文ずつ実行します。ALTER TABLE や一括 INSERT が失敗しても、続く確認用の文を個別に実行してください。
 
 負数を先に入れた E に CHECK を追加してみます。
 
@@ -102,9 +104,13 @@ SHOW TBLPROPERTIES d ('delta.constraints.positive');
 
 `IS_NULLABLE` が NO だったのは B だけです。A、C、D はいずれも YES でした。C のプロパティには `amount >= 0`、D には `amount IS NULL OR amount >= 0` が記録されていました。`positive` は今回付けた制約名です。名前が不明なら `SHOW TBLPROPERTIES c` で一覧を調べられます。今回は名前を指定した照会だけを実行しました。
 
-金額が必須で、かつ負数も禁止する設計なら、列に `NOT NULL`、値域に `CHECK (amount >= 0)` を指定するのが本記事の推奨です。列定義を読む処理にも必須であることが伝わります。この併用は設計案で、今回実行した4条件には含めていません。金額が後から確定する設計なら D のように、未確定の NULL と確定した0を区別できます。
+金額が必須で、かつ負数も禁止する設計なら、列に `NOT NULL`、値域に `CHECK (amount >= 0)` を指定するのが本記事の推奨です。列定義を読む処理にも必須であることが伝わります。この併用は設計案で、今回実行した4条件には含めていません。
 
-検証後は作成した専用カタログを削除し、該当件数が0になったことを確認しました。既存テーブルへの適用時は、書き込みプロトコルのバージョンが3未満だと制約の追加で更新されるため、外部クライアントとの互換性も確認してください。
+NULL を未確定の意味だけで使うなら、D で未確定と確定した0を区別できます。入力漏れも NULL になる場合、D の制約だけでは理由が分かりません。理由を区別する必要があれば、状態を別の列に記録する方法があります。
+
+検証後は作成した専用カタログを削除し、該当件数が0になったことを確認しました。既存カタログで試した場合は、今回自分で作成したテーブル（a〜e）だけを削除してください。
+
+[公式の制約ガイド](https://docs.databricks.com/aws/en/tables/constraints)によると、書き込みプロトコルのバージョンが3未満なら制約の追加で更新されます。既存テーブルへの適用時は外部クライアントとの互換性も確認してください。
 
 ## 参考資料
 

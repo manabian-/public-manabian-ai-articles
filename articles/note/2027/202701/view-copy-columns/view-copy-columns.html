@@ -40,7 +40,9 @@ body{overflow-wrap:anywhere}pre,table{overflow-wrap:normal}header{max-height:32v
 <p>最終的な列名、順序、値はどちらも同じです。差が出たのは金額列のコメントでした。</p>
 <h2>まず、金額だけを変えてみる</h2>
 <p>同じ定義の永続ビューを3個作り、金額を100から200に変更します。初期のビューコメントは <code>sales_v1</code>、金額列のコメントは <code>initial_amount</code> です。置換時にはどちらも書きません。</p>
-<p>空の検証用スキーマを選び、以下の初期定義を <code>sales_a</code>、<code>sales_b</code>、<code>sales_c</code> の3つの名前で実行します。名前が既存のビューと重なる場合は中止してください。</p>
+<p>初回はカタログを指定せずに <code>CREATE SCHEMA</code> を実行し、<code>NO_SUCH_CATALOG_EXCEPTION</code> で失敗しました。そこで検証用カタログを作成し、カタログ名を指定してスキーマを作成しました。ビューの指定には完全修飾名を使いました。</p>
+<p>以下はそれらを省略し、確認用のクエリも読みやすく整理した例です。短縮版そのものは未実行です。同名の一時ビューがないセッションを用意します。<code>USE CATALOG</code> で利用可能な Unity Catalog のカタログを、<code>USE SCHEMA</code> で空の検証用スキーマを選び、以下の初期定義を <code>sales_a</code>、<code>sales_b</code>、<code>sales_c</code> の3つの名前で実行します。名前が既存のビューと重なる場合は中止してください。</p>
+<p>同じセッションで1文ずつ確認してください。途中から再実行すると、置換直前の列や説明が変わります。やり直す際は、自分で作成した検証ビューだけを削除し、初期定義から始めます。</p>
 <pre><code class="language-sql">CREATE VIEW sales_a (id, amount COMMENT 'initial_amount')
     COMMENT 'sales_v1'
 AS SELECT 1 AS id, 100 AS amount;
@@ -87,7 +89,7 @@ AS SELECT 1 AS id, 200 AS amount;
 </tbody>
 </table></div>
 <h2>金額列が2列目から3列目に移ったらどうなるか</h2>
-<p>ここからは B だけを使います。まず、コメントを明示して更新します。次に <code>id</code> と <code>amount</code> の間に手数料の <code>fee</code> を追加します。各文の直後で結果を確認します。</p>
+<p>ここからは同じ B に対し、次の4段階の置換を順に各1回実行しました。まず、コメントを明示して更新します。次に <code>id</code> と <code>amount</code> の間に手数料の <code>fee</code> を追加します。各文の直後で結果を確認します。</p>
 <pre><code class="language-sql">CREATE OR REPLACE VIEW sales_b
     (id, amount COMMENT 'revised_amount')
     COMMENT 'sales_v2' COPY *
@@ -140,7 +142,7 @@ AS SELECT 1 AS id, 5 AS fee, 200 AS amount;
 </tr>
 </tbody>
 </table></div>
-<p>最後の置換は正常に完了しました。ところが、説明も復元するつもりなら、この SQL では不十分です。削除直後のビューには引き継げる金額列がありません。以前の定義に戻す変更では、列の説明も明示しておくと、今回のような欠落を防げると考えられます。再追加と同時にコメントを指定する方法は未検証です。</p>
+<p>最後の置換は正常に完了しました。ところが、説明も復元するつもりなら、この SQL では不十分です。削除直後のビューに、説明を引き継げる金額列がなかったためと考えられます。以前の定義に戻す変更では、列の説明も明示しておくと、今回のような欠落を防げると考えられます。再追加と同時にコメントを指定する方法は未検証です。</p>
 <h2>どこを確認すれば欠落に気付けるか</h2>
 <p>値、定義、コメントを置換前後で照合しました。以下は B の例です。<a href="https://docs.databricks.com/aws/en/sql/language-manual/information-schema/tables">TABLES</a> と <a href="https://docs.databricks.com/aws/en/sql/language-manual/information-schema/columns">COLUMNS</a> を結合すると、ビューの説明が残り、列の説明だけが消えた状態を確認できます。</p>
 <pre><code class="language-sql">SELECT * FROM sales_b;
@@ -155,13 +157,14 @@ WHERE t.table_schema = current_schema()
     AND t.table_name = 'sales_b'
 ORDER BY c.ordinal_position;
 </code></pre>
-<p>再追加後、<code>amount</code> の行は <code>sales_b | sales_v2 | amount | NULL</code> でした。<code>SHOW CREATE TABLE</code> にもビューの <code>COMMENT 'sales_v2'</code> だけが残りました。</p>
+<p>結果は1列につき1行で、ビューの説明は各行に表示されます。削除後は2行で、<code>amount</code> の行がありません。再追加後は3行になり、<code>amount</code> の行は <code>sales_b | sales_v2 | amount | NULL</code> でした。<code>SHOW CREATE TABLE</code> では、ビューの <code>COMMENT 'sales_v2'</code> が残り、復活した <code>amount</code> の列定義には <code>COMMENT</code> 句がありませんでした。結果が0行なら、まず参照先のカタログ、スキーマ、ビュー名と権限を確認してください。</p>
 <h2>実行条件と適用範囲</h2>
 <p>2027年1月1日（日本時間）、AI エージェントが AWS の Serverless SQL Warehouse（Current）で合成データを使って実行しました。<code>current_version()</code> は SQL 2026.49、DBR は NULL でした。別途 Serverless Jobs（DBR <code>19.19.x-aarch64-photon-scala2.13</code>）でも <code>CREATE OR REPLACE VIEW {view} AS SELECT 1 AS id, 200 AS amount</code>（<code>{view}</code> は検証ビューの完全修飾名）を実行し、100から200に変わった後も両コメントが残ることを確認しました。</p>
+<p>Jobs で試したのは、この句を省略した置換だけです。3条件の比較と列の変更は SQL Warehouse でのみ実行しました。クラシックコンピュートの DBR 19 は未検証です。</p>
 <p><a href="https://kb.databricks.com/dbsql/upcoming-change-to-create-or-replace-view-metadata-preservation">KB の変更予告</a> の最終公開は2026年10月13日です。SQL と <a href="https://docs.databricks.com/aws/en/release-notes/serverless/">Serverless のリリースノート</a> には12月2日付で既定の保持動作が記載されています。12月23日は CREATE VIEW リファレンスの更新日です。</p>
 <p>同リファレンスでは、両句は Databricks SQL と DBR 18 LTS 以降の Unity Catalog 管理ビューの置換に適用されます。該当節に Preview 表記はありません。DBR 18 LTS は省略時に破棄、DBR 19 以降は保持という仕様です。18 LTS は文献比較に限ります。全リージョンへの展開完了は確認していません。保持が必要なら対応環境で <code>COPY *</code> を明示し、変更後にコメントを確認してください。</p>
 <p>既存スキーマでは通常、<code>USE CATALOG</code>、<code>USE SCHEMA</code>、スキーマ上の <code>CREATE TABLE</code> が必要です。<a href="https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-view">CREATE VIEW の OR REPLACE 節</a>によると、置換には所有権か <code>MANAGE</code> が必要で、置換した主体が所有者になります。今回は専用カタログとスキーマも作成・削除できる同一主体で実行しました。</p>
-<p><a href="https://docs.databricks.com/aws/en/sql/release-notes/2026">SQL のリリースノート</a>によると、<code>NOCOPY *</code> はコメントに加えて付与済みの権限と通常のタグも削除します。例外として governed tag は保持され、付与された列をそのまま削除すると <code>CANNOT_DROP_TAGGED_COLUMN</code> になります。今回、権限やタグの変更、タグ付き列の削除は試していません。</p></article><template id="note-source"><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
+<p><a href="https://docs.databricks.com/aws/en/sql/release-notes/2026">SQL のリリースノート</a>によると、<code>NOCOPY *</code> はコメントに加えてビューに直接付与された権限とビューの通常のタグも削除します。<a href="https://kb.databricks.com/dbsql/upcoming-change-to-create-or-replace-view-metadata-preservation">KB の説明</a>にあるとおり、カタログやスキーマから継承する権限とは区別してください。例外として governed tag は保持され、付与された列をそのまま削除すると <code>CANNOT_DROP_TAGGED_COLUMN</code> になります。今回、権限やタグの変更、タグ付き列の削除は試していません。</p></article><template id="note-source"><p>この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。</p>
 <p>本記事は、Databricks の Unity Catalog 管理ビューを再定義したときに、ビューと列のコメントがどこまで残るかを調べる検証記事です。</p>
 <p><a href="https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-view">CREATE VIEW の構文と既定動作</a> ／ <a href="https://docs.databricks.com/aws/en/sql/release-notes/2026">Databricks SQL のリリースノート</a></p>
 <h2>この記事の全体像</h2>
@@ -171,7 +174,9 @@ ORDER BY c.ordinal_position;
 <p>最終的な列名、順序、値はどちらも同じです。差が出たのは金額列のコメントでした。</p>
 <h2>まず、金額だけを変えてみる</h2>
 <p>同じ定義の永続ビューを3個作り、金額を100から200に変更します。初期のビューコメントは <code>sales_v1</code>、金額列のコメントは <code>initial_amount</code> です。置換時にはどちらも書きません。</p>
-<p>空の検証用スキーマを選び、以下の初期定義を <code>sales_a</code>、<code>sales_b</code>、<code>sales_c</code> の3つの名前で実行します。名前が既存のビューと重なる場合は中止してください。</p>
+<p>初回はカタログを指定せずに <code>CREATE SCHEMA</code> を実行し、<code>NO_SUCH_CATALOG_EXCEPTION</code> で失敗しました。そこで検証用カタログを作成し、カタログ名を指定してスキーマを作成しました。ビューの指定には完全修飾名を使いました。</p>
+<p>以下はそれらを省略し、確認用のクエリも読みやすく整理した例です。短縮版そのものは未実行です。同名の一時ビューがないセッションを用意します。<code>USE CATALOG</code> で利用可能な Unity Catalog のカタログを、<code>USE SCHEMA</code> で空の検証用スキーマを選び、以下の初期定義を <code>sales_a</code>、<code>sales_b</code>、<code>sales_c</code> の3つの名前で実行します。名前が既存のビューと重なる場合は中止してください。</p>
+<p>同じセッションで1文ずつ確認してください。途中から再実行すると、置換直前の列や説明が変わります。やり直す際は、自分で作成した検証ビューだけを削除し、初期定義から始めます。</p>
 <pre><code class="language-sql">CREATE VIEW sales_a (id, amount COMMENT 'initial_amount')
     COMMENT 'sales_v1'
 AS SELECT 1 AS id, 100 AS amount;
@@ -218,7 +223,7 @@ AS SELECT 1 AS id, 200 AS amount;
 </tbody>
 </table></div>
 <h2>金額列が2列目から3列目に移ったらどうなるか</h2>
-<p>ここからは B だけを使います。まず、コメントを明示して更新します。次に <code>id</code> と <code>amount</code> の間に手数料の <code>fee</code> を追加します。各文の直後で結果を確認します。</p>
+<p>ここからは同じ B に対し、次の4段階の置換を順に各1回実行しました。まず、コメントを明示して更新します。次に <code>id</code> と <code>amount</code> の間に手数料の <code>fee</code> を追加します。各文の直後で結果を確認します。</p>
 <pre><code class="language-sql">CREATE OR REPLACE VIEW sales_b
     (id, amount COMMENT 'revised_amount')
     COMMENT 'sales_v2' COPY *
@@ -271,7 +276,7 @@ AS SELECT 1 AS id, 5 AS fee, 200 AS amount;
 </tr>
 </tbody>
 </table></div>
-<p>最後の置換は正常に完了しました。ところが、説明も復元するつもりなら、この SQL では不十分です。削除直後のビューには引き継げる金額列がありません。以前の定義に戻す変更では、列の説明も明示しておくと、今回のような欠落を防げると考えられます。再追加と同時にコメントを指定する方法は未検証です。</p>
+<p>最後の置換は正常に完了しました。ところが、説明も復元するつもりなら、この SQL では不十分です。削除直後のビューに、説明を引き継げる金額列がなかったためと考えられます。以前の定義に戻す変更では、列の説明も明示しておくと、今回のような欠落を防げると考えられます。再追加と同時にコメントを指定する方法は未検証です。</p>
 <h2>どこを確認すれば欠落に気付けるか</h2>
 <p>値、定義、コメントを置換前後で照合しました。以下は B の例です。<a href="https://docs.databricks.com/aws/en/sql/language-manual/information-schema/tables">TABLES</a> と <a href="https://docs.databricks.com/aws/en/sql/language-manual/information-schema/columns">COLUMNS</a> を結合すると、ビューの説明が残り、列の説明だけが消えた状態を確認できます。</p>
 <pre><code class="language-sql">SELECT * FROM sales_b;
@@ -286,13 +291,14 @@ WHERE t.table_schema = current_schema()
     AND t.table_name = 'sales_b'
 ORDER BY c.ordinal_position;
 </code></pre>
-<p>再追加後、<code>amount</code> の行は <code>sales_b | sales_v2 | amount | NULL</code> でした。<code>SHOW CREATE TABLE</code> にもビューの <code>COMMENT 'sales_v2'</code> だけが残りました。</p>
+<p>結果は1列につき1行で、ビューの説明は各行に表示されます。削除後は2行で、<code>amount</code> の行がありません。再追加後は3行になり、<code>amount</code> の行は <code>sales_b | sales_v2 | amount | NULL</code> でした。<code>SHOW CREATE TABLE</code> では、ビューの <code>COMMENT 'sales_v2'</code> が残り、復活した <code>amount</code> の列定義には <code>COMMENT</code> 句がありませんでした。結果が0行なら、まず参照先のカタログ、スキーマ、ビュー名と権限を確認してください。</p>
 <h2>実行条件と適用範囲</h2>
 <p>2027年1月1日（日本時間）、AI エージェントが AWS の Serverless SQL Warehouse（Current）で合成データを使って実行しました。<code>current_version()</code> は SQL 2026.49、DBR は NULL でした。別途 Serverless Jobs（DBR <code>19.19.x-aarch64-photon-scala2.13</code>）でも <code>CREATE OR REPLACE VIEW {view} AS SELECT 1 AS id, 200 AS amount</code>（<code>{view}</code> は検証ビューの完全修飾名）を実行し、100から200に変わった後も両コメントが残ることを確認しました。</p>
+<p>Jobs で試したのは、この句を省略した置換だけです。3条件の比較と列の変更は SQL Warehouse でのみ実行しました。クラシックコンピュートの DBR 19 は未検証です。</p>
 <p><a href="https://kb.databricks.com/dbsql/upcoming-change-to-create-or-replace-view-metadata-preservation">KB の変更予告</a> の最終公開は2026年10月13日です。SQL と <a href="https://docs.databricks.com/aws/en/release-notes/serverless/">Serverless のリリースノート</a> には12月2日付で既定の保持動作が記載されています。12月23日は CREATE VIEW リファレンスの更新日です。</p>
 <p>同リファレンスでは、両句は Databricks SQL と DBR 18 LTS 以降の Unity Catalog 管理ビューの置換に適用されます。該当節に Preview 表記はありません。DBR 18 LTS は省略時に破棄、DBR 19 以降は保持という仕様です。18 LTS は文献比較に限ります。全リージョンへの展開完了は確認していません。保持が必要なら対応環境で <code>COPY *</code> を明示し、変更後にコメントを確認してください。</p>
 <p>既存スキーマでは通常、<code>USE CATALOG</code>、<code>USE SCHEMA</code>、スキーマ上の <code>CREATE TABLE</code> が必要です。<a href="https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-view">CREATE VIEW の OR REPLACE 節</a>によると、置換には所有権か <code>MANAGE</code> が必要で、置換した主体が所有者になります。今回は専用カタログとスキーマも作成・削除できる同一主体で実行しました。</p>
-<p><a href="https://docs.databricks.com/aws/en/sql/release-notes/2026">SQL のリリースノート</a>によると、<code>NOCOPY *</code> はコメントに加えて付与済みの権限と通常のタグも削除します。例外として governed tag は保持され、付与された列をそのまま削除すると <code>CANNOT_DROP_TAGGED_COLUMN</code> になります。今回、権限やタグの変更、タグ付き列の削除は試していません。</p></template>
+<p><a href="https://docs.databricks.com/aws/en/sql/release-notes/2026">SQL のリリースノート</a>によると、<code>NOCOPY *</code> はコメントに加えてビューに直接付与された権限とビューの通常のタグも削除します。<a href="https://kb.databricks.com/dbsql/upcoming-change-to-create-or-replace-view-metadata-preservation">KB の説明</a>にあるとおり、カタログやスキーマから継承する権限とは区別してください。例外として governed tag は保持され、付与された列をそのまま削除すると <code>CANNOT_DROP_TAGGED_COLUMN</code> になります。今回、権限やタグの変更、タグ付き列の削除は試していません。</p></template>
 <script>
 const cover=document.getElementById('cover');
 if(cover){
