@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Databricks Genie One は事前の指示なしで Metric View から売上を予測できるか？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-forecast/) <!-- 事前の指示を登録せずに売上を予測できるか、Agent 側の実行履歴と予測区間を29会話で検証しました。 --> |
 | 2027年1月 | Databricks | [Metric View × Genie Agents × Predictive AI Functions で売上予測を検証。11日分の添付表と回答文は一致するか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/metric-genie/) <!-- 日別売上の予測で、Genie の指示と SQL 例を変え、11日分の添付表と回答文を照合しました。 --> |
 | 2027年1月 | Databricks | [Lakeflow Jobs のタスク値が最大8 MBに拡張！従来の上限を超えてデータを渡してみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/jobs-task-values-size/) <!-- 8,000,000バイトの送受信と、動的値参照で9,998文字と9,999文字を渡した結果を比べました。 --> |
 | 2027年1月 | Databricks | [CREATE OR REPLACE VIEW でコメントは消えなくなった？COPY と NOCOPY の動作を検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/view-copy-columns/) <!-- 列の位置を変えた場合と、いったん削除して同じ名前で戻した場合のコメントを比較しました。 --> |
