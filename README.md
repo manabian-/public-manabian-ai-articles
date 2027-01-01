@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Databricks Genie One の回答順を利用者の希望に合わせる　Skills と個人メモリを使ったオンボーディング](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-onboarding/) <!-- 同じアカウントで回答方針を切り替え、前年同月比と予算達成率のどちらを先に示すかを18件の回答で確認しました。 --> |
 | 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第1回）　コマンドを続けて実行すると、変数とファイルは残るか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-01-commands/) <!-- Azure Databricks Sandbox で Python とシェルを実行し、次のコマンドに何が引き継がれるかを検証しました。 --> |
 | 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第2回）　Artifact Registry への登録から Image Acceleration の成功を確認するまで](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-02-registry/) <!-- Azure Databricks の Artifact Registry に2つのコンテナーイメージを登録し、Sandbox 向けの変換処理（Image Acceleration）の状態を調べました。 --> |
 | 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第3回）　タグを付け替えるとどの版が起動するか。digest 指定と比較](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-03-digest/) <!-- Azure Databricks Sandbox でカスタムイメージを指定し、タグの付け替え前後と digest 固定で起動する版を比較しました。 --> |
