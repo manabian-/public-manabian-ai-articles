@@ -2,6 +2,13 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Lakeflow Jobs のタスク値が最大8 MBに拡張！従来の上限を超えてデータを渡してみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/jobs-task-values-size/) <!-- 8,000,000バイトの送受信と、動的値参照で9,998文字と9,999文字を渡した結果を比べました。 --> |
+| 2027年1月 | Databricks | [CREATE OR REPLACE VIEW でコメントは消えなくなった？COPY と NOCOPY の動作を検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/view-copy-columns/) <!-- 列の位置を変えた場合と、いったん削除して同じ名前で戻した場合のコメントを比較しました。 --> |
+| 2027年1月 | Databricks | [Delta Lake の CHECK 制約で NULL は拒否されるのか？NOT NULL との違いを検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/delta-check-null/) <!-- 4種類の Delta テーブルに100、0、負数、NULLを挿入し、列定義と制約による違いを確認しました。 --> |
+| 2027年1月 | Databricks | [Databricks SQL の移動集計で結果が変わる理由！ROWS と RANGE の境界条件を検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/rows-range-gaps/) <!-- 同じ日に2件の明細があり、途中で売上のない日が続くとき、直近3行と直近3日間の違いを比べました。 --> |
+| 2027年1月 | Databricks | [Statement Execution API で取得結果の切り捨てを検知する方法](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/statement-row-limit/) <!-- 同じ3行でも切り捨てのフラグは異なりました。上限と件数が一致する場合と、2チャンクを取得する場合も試しました。 --> |
+| 2027年1月 | Databricks | [parse_json の結果を explode するとエラーになる原因と2つの解決方法](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/variant-items-types/) <!-- 明細が2行に展開できても合計が変わるのはなぜか。文字列の数量を含む JSON で3方式を比べました。 --> |
+| 2027年1月 | Databricks | [リアルタイム分析の集計テーブルをどう設計するか？1分・5分・1時間粒度の使い分けを検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/rollup-window-grains/) <!-- 5分間の売上が70から150にずれる例で、集計区間の選択、平均と顧客数の再計算、遅着時の更新方法を検証しました。 --> |
 | 2027年1月 | Power BI | [Codex Cloud から Power BI Desktop を使わずに売上レポートを作成　HTTP 202 の後に失敗した原因と対処](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/codex-powerbi/) <!-- 架空の売上144件でレポートを作成し、HTTP 202 の後に判明した接続定義の不足と修正結果を確認しました。 --> |
 | 2027年1月 | Databricks | [Oracle Database から Databricks へ　カーソル処理は移行の壁になるか？ 1,000件で性能を検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/oracle-databricks-cursor/) <!-- Databricks Free Edition で1,000件の売上明細を使い、FOR 文で1行ずつ加算する場合と COUNT・SUM で一括集計する場合の性能を比較しました。 --> |
 | 2026年12月 | ChatGPT | [Qiita 534 件と note 47 件を比較し、ChatGPT の記事作成プラグインを Claude Code と改善した手順](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2026/202612/article-plugin-review/) <!-- 記事の型を7種類に分け、note用の原稿から累乗演算子が消える不具合を再現して修正しました。 --> |
