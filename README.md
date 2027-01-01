@@ -2,6 +2,11 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第1回）　コマンドを続けて実行すると、変数とファイルは残るか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-01-commands/) <!-- Azure Databricks Sandbox で Python とシェルを実行し、次のコマンドに何が引き継がれるかを検証しました。 --> |
+| 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第2回）　Artifact Registry への登録から Image Acceleration の成功を確認するまで](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-02-registry/) <!-- Azure Databricks の Artifact Registry に2つのコンテナーイメージを登録し、Sandbox 向けの変換処理（Image Acceleration）の状態を調べました。 --> |
+| 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第3回）　タグを付け替えるとどの版が起動するか。digest 指定と比較](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-03-digest/) <!-- Azure Databricks Sandbox でカスタムイメージを指定し、タグの付け替え前後と digest 固定で起動する版を比較しました。 --> |
+| 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第4回）　永続化で何が残るか。同じ ID での再開と別 ID での新規作成](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-04-storage/) <!-- 同じイメージから作った Sandbox で、同じ ID を再開した場合と、別 ID を新規作成した場合を比べました。 --> |
+| 2027年1月 | Databricks | [Azure Databricks Sandbox 検証シリーズ（全5回・第5回）　一覧にあるイメージから起動できないのはなぜか。Unity Catalog の権限を比較](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/sandbox-05-permissions/) <!-- Azure Databricks の Artifact Registry で、Unity Catalog の権限を変えてイメージの閲覧、Sandbox の起動、イメージの更新を検証しました。 --> |
 | 2027年1月 | Databricks | [Azure Databricks の Serverless ジョブで Spark を使わないと、DBU 消費量はどう変わる？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/serverless-duckdb-dbu/) <!-- Spark API を呼ばない3本のジョブの DBU 消費量を、Spark SQL を100として比較しました。Python と DuckDB を使った再現例も掲載しています。 --> |
 | 2027年1月 | Databricks | [Databricks Genie One は事前の指示なしで Metric View から売上を予測できるか？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-forecast/) <!-- 事前の指示を登録せずに売上を予測できるか、Agent 側の実行履歴と予測区間を29会話で検証しました。 --> |
 | 2027年1月 | Databricks | [Metric View × Genie Agents × Predictive AI Functions で売上予測を検証。11日分の添付表と回答文は一致するか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/metric-genie/) <!-- 日別売上の予測で、Genie の指示と SQL 例を変え、11日分の添付表と回答文を照合しました。 --> |
