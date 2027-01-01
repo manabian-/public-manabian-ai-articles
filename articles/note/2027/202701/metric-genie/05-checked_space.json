@@ -1,0 +1,111 @@
+{
+  "version": 2,
+  "data_sources": {
+    "metric_views": [
+      {
+        "identifier": "demo_predictive.scenario.class_samples"
+      },
+      {
+        "identifier": "demo_predictive.scenario.daily_sales"
+      },
+      {
+        "identifier": "demo_predictive.scenario.region_sales"
+      },
+      {
+        "identifier": "demo_predictive.scenario.regression_samples"
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "3149c3b709908fb2ad333fe8782fb8c4",
+        "content": [
+          "地域の売上変化の要因分析には ai_top_drivers、時系列予測には ai_forecast version 1、数値予測には ai_predict_value、分類には ai_predict_class を使う。必ず例のテーブル値関数の構文に従い、回帰・分類は seed 42 とする。",
+          " Metric Viewは必ずCTEでMEASUREを使い、例と同じ粒度で集計してからTABLEに渡す。horizonは予測したい最終日の翌日。学習と予測の両方に必要なのでNULLを除外しない。",
+          " 売上予測のSQLでは予測結果をCTEにし、全期間の件数、開始日、終了日、予測値の最小・最大をウィンドウ関数で付ける。回答文は集計列を転記し、期間と日数と最小・最大を小数2桁で明記する。要求と実際の期間が違う場合は不足を伝える。地域の増減は結合や列名変更をせずai_top_driversの全行全列を返す。回答文にA・Bの前後額、変化額を必ず記載。supportは入力行の割合。0行なら増加なしと断定せず判定不能とする。"
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "087b6e00d435d0d9bdc300b3d9152550",
+        "question": [
+          "前期と後期の売上差にどの地域が寄与したか教えて"
+        ],
+        "sql": [
+          "WITH observed AS (\n",
+          "    SELECT region, after_flag, MEASURE(sales) AS sales\n",
+          "    FROM demo_predictive.scenario.region_sales\n",
+          "    GROUP BY region, after_flag\n",
+          ")\n",
+          "SELECT * FROM ai_top_drivers(\n",
+          "    input => TABLE(observed),\n",
+          "    metric => 'sales', is_test => 'after_flag',\n",
+          "    dimensions => array('region'), aggregation => 'sum'\n",
+          ")"
+        ]
+      },
+      {
+        "id": "6bfedb4d2a7eecacfb34cd452b51c29e",
+        "question": [
+          "日次売上の直後1週間を90%区間付きで見積もって"
+        ],
+        "sql": [
+          "WITH observed AS (\n",
+          "    SELECT ds, MEASURE(sales) AS sales\n",
+          "    FROM demo_predictive.scenario.daily_sales\n",
+          "    GROUP BY ds\n",
+          "), predicted AS (\n",
+          "SELECT * FROM ai_forecast(\n",
+          "    TABLE(observed),\n",
+          "    horizon => '2026-04-02', time_col => 'ds', value_col => 'sales',\n",
+          "    version => '1', prediction_interval_width => 0.9\n",
+          ")\n",
+          ")\n",
+          "SELECT *, COUNT(*) OVER () AS n_days,\n",
+          "    MIN(ds) OVER () AS first_day, MAX(ds) OVER () AS last_day,\n",
+          "    MIN(sales_forecast) OVER () AS min_sales, MAX(sales_forecast) OVER () AS max_sales\n",
+          "FROM predicted\n",
+          "ORDER BY ds"
+        ]
+      },
+      {
+        "id": "d19fc1587ca198b904592070f7d22404",
+        "question": [
+          "xによる未分類レコードのラベルと確信度を教えて"
+        ],
+        "sql": [
+          "WITH observed AS (\n",
+          "    SELECT id, x, MEASURE(label) AS label\n",
+          "    FROM demo_predictive.scenario.class_samples\n",
+          "    GROUP BY id, x\n",
+          ")\n",
+          "SELECT id, x, label_prediction, label_confidence FROM ai_predict_class(\n",
+          "    input => TABLE(observed),\n",
+          "    target_col => 'label', feature_cols => array('x'), seed => 42\n",
+          ")\n",
+          "ORDER BY id"
+        ]
+      },
+      {
+        "id": "f23388f0d3ab069c6e0523d4823639a9",
+        "question": [
+          "xから未知のyを推定して"
+        ],
+        "sql": [
+          "WITH observed AS (\n",
+          "    SELECT id, x, MEASURE(y) AS y\n",
+          "    FROM demo_predictive.scenario.regression_samples\n",
+          "    GROUP BY id, x\n",
+          ")\n",
+          "SELECT id, x, y_prediction FROM ai_predict_value(\n",
+          "    input => TABLE(observed),\n",
+          "    target_col => 'y', feature_cols => array('x'), seed => 42\n",
+          ")\n",
+          "ORDER BY id"
+        ]
+      }
+    ]
+  }
+}
