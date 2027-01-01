@@ -2,7 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
-| 2027年1月 | Databricks | [Databricks Genie One から Python 関数を実行する方法と、SQL・MCP 経由での回答の違い](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-python/) <!-- 顧客ランクを判定する Python 関数を Genie One から呼び出し、実行した SQL と回答を照合しました。MCP 経由では、承認前後のメッセージに付いたクエリ結果の違いを調べました。 --> |
+| 2027年1月 | Databricks | [Databricks Genie One から Python 関数を実行する方法と、生成 SQL の確認ポイント](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-python/) <!-- 顧客ランクの判定に指定の Python 関数が使われたか、生成 SQL で確認しました。Genie Agent の一般指示の有無による違いと、MCP 経由の戻り値が親の回答に届かなかった例も紹介します。 --> |
 | 2027年1月 | Databricks | [Codex Cloud から Databricks の Genie Code CLI を呼び出し、OAuth 認証で SQL 文を取得する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/codex-genie-code-oauth/) <!-- PAT でユーザー情報を取得できても Genie Code CLI が認証を拒否した理由と、OAuth ログイン後に Codex Cloud で SQL 文を受け取るまでの手順を紹介します。 --> |
 | 2027年1月 | Databricks | [【連載 1/6】Databricks Free Edition で試す Agent Bricks CLI｜モデルを替えると時刻取得ツールは動くか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/agent-bricks-01-model/) <!-- Free Edition でテンプレートを動かすとき、モデルと接続先の両方を変える必要があるのでしょうか。今回の環境では、AI Gateway を使い続けても、モデル名を変更すると時刻取得ツールを呼び出せました。 --> |
 | 2027年1月 | Databricks | [【連載 2/6】Databricks Free Edition で試す Agent Bricks CLI｜デプロイ後にアプリが応答するか確かめる](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/agent-bricks-02-apps/) <!-- アプリの状態が RUNNING なら、質問に答えられるでしょうか。ブラウザーで合言葉を伝えて聞き直し、回答が Session Store に残るところまで確認しました。一方、CLI からの呼び出しは認証の段階で止まりました。 --> |

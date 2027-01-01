@@ -1,4 +1,4 @@
-# Databricks Genie One から Python 関数を実行する方法と、SQL・MCP 経由での回答の違い
+# Databricks Genie One から Python 関数を実行する方法と、生成 SQL の確認ポイント
 
 この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。
 
@@ -10,19 +10,21 @@
 
 ## この記事の全体像
 
-Genie One に Unity Catalog の Python 関数を完全修飾名で指定すると、SQL 経由で顧客ランクを取得できました。Unity Gateway の MCP ツールを子の Genie Agent に実行させた場合は、承認後のクエリ履歴を指定して再度質問すると、親の回答にも同じ値が入りました。
+Genie One に顧客ランクの判定を依頼し、質問に Python 関数の完全修飾名を入れると、3 回とも指定した関数を使った SQL が生成されました。一方、Genie Agent に関数を登録しただけでは、金額順の順位が返ることもありました。後半では、公式サポート外の MCP 接続も試し、実行承認後の結果が親の回答に届かなかった例を紹介します。
 
-![SQL 経由では最初の回答にランクが表示され、MCP 経由では承認後のクエリを指定して再質問した](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/b8ffda76cde72b57ec81696168d13f61e3514789/articles/note/2027/202701/genie-one-python/images/01-overview.png)
+![SQL での関数実行と、承認を伴う MCP 接続の検証例。後者ではクエリ履歴を指定して再質問した](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/aaca38bd8607faead5d02b9b859030e0bfb43a00/articles/note/2027/202701/genie-one-python/images/01-overview.png)
 
-MCP 経由で確認したのは、関数の実行後に子が作成したクエリ結果を、親の Genie One が受け取れるかです。
+SQL と MCP では関数の定義や承認の有無も異なるため、回答の違いを接続方式だけに帰することはできません。
 
 ## 顧客ランクの判定を Python 関数に任せる
 
 購入金額が 10 万円未満なら Bronze、10 万円以上 100 万円未満なら Silver、100 万円以上なら Gold とします。判定基準を Python で管理している場合、Genie One に質問するたびに金額の境界を説明する手間は省きたいところです。
 
-そこで、購入金額を受け取る Python 関数を Unity Catalog に登録しました。検証には Databricks CLI v1.34.0 と Serverless SQL Warehouse を使いました。以下は検証時の SQL と質問を、手元で試せるように書き直した例です。掲載用のコード一式は再実行していません。
+2027 年 1 月 2 日（日本時間）に、Codex が AWS Databricks の検証環境で Databricks CLI v1.34.0 と Serverless SQL Warehouse を使って追加検証しました。ここでいう Genie One の回答は CLI で取得したものです。ブラウザ画面での挙動は確認していません。
 
-既存のカタログとスキーマに合わせて `demo.sales` を置き換えてください。関数の作成にはスキーマの `CREATE FUNCTION`、呼び出しには関数の `EXECUTE` が必要です。どちらも `USE CATALOG` と `USE SCHEMA` が前提です。SQL ウェアハウスは Serverless または Pro を使います。
+検証用の既存カタログとスキーマに合わせて `demo.sales` を置き換えてください。関数の作成にはスキーマの `CREATE FUNCTION`、呼び出しには関数の `EXECUTE` が必要です。どちらも `USE CATALOG` と `USE SCHEMA` が前提です。SQL ウェアハウスは Serverless または Pro を使います。
+
+以下の関数とビューは新規作成用です。同名のオブジェクトがない場所で、SQL エディタから順に実行します。CLI の利用者には対象の SQL ウェアハウスを使える権限も必要です。
 
 ```sql
 CREATE FUNCTION demo.sales.customer_rank(amount DOUBLE)
@@ -72,43 +74,70 @@ FROM demo.sales.purchases
 ORDER BY id ASC;
 ```
 
-![購入金額別の実行結果。99,999 円は Bronze、100,000 円は Silver、1,500,000 円は Gold](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/b8ffda76cde72b57ec81696168d13f61e3514789/articles/note/2027/202701/genie-one-python/images/02-table.png)
+![購入金額別の実行結果。99,999 円は Bronze、100,000 円は Silver、1,500,000 円は Gold](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/aaca38bd8607faead5d02b9b859030e0bfb43a00/articles/note/2027/202701/genie-one-python/images/02-table.png)
 
-99,999 円と 100,000 円でランクが切り替わりました。この質問では、利用する Genie Agent を明示的に指定していません。
+新しい会話で同じ質問を 3 回送ると、いずれも SQL に関数呼び出しがあり、上の 3 件が回答に表示されました。利用する Genie Agent は指定していません。
 
-## 関数を登録しても、生成された SQL は CASE 式だった
+## 境界値を SQL で確認する
 
-業務用の Genie Agent に購入データと関数を登録し、関数の利用を指示した別の試行では、3 件とも Gold になりました。生成された SQL の判定部分を抜き出すと、次のとおりです。
+比較の基準として、CLI から次の SQL を送信し、関数の戻り値を直接確認しました。
 
 ```sql
-CASE
-    WHEN amount >= 1000 THEN 'Gold'
-    WHEN amount >= 500 THEN 'Silver'
-    ELSE 'Bronze'
-END AS customer_rank
+SELECT amount, demo.sales.customer_rank(amount) AS customer_rank
+FROM VALUES
+    (CAST(NULL AS DOUBLE)), (99999D), (100000D),
+    (999999D), (1000000D), (1500000D)
+AS t(amount)
+ORDER BY amount NULLS FIRST;
 ```
 
-判定の境界が 100 万円から 1,000 円に変わっていました。最も小さい 99,999 円も、この条件では Gold です。
+![10 万円で Silver、100 万円で Gold に変わる。NULL は NULL](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/aaca38bd8607faead5d02b9b859030e0bfb43a00/articles/note/2027/202701/genie-one-python/images/03-table.png)
 
-次の試行では、Genie Agent の指示に関数の完全修飾名と使い方を記載しました。
+10 万円と 100 万円の両方で、境界の 1 円下とちょうどの金額で結果が変わりました。NULL の行も含めたこの 6 件は、関数自体のテストです。
+
+## 「顧客ランク」を順位と解釈した Genie Agent
+
+次に、Genie Agent の会話 API を CLI から呼び出しました。購入データのビューと Python 関数をそれぞれ `data_sources.tables` と `instructions.sql_functions` に登録し、質問文には関数名を含めませんでした。
+
+```text
+各 id と amount と顧客ランクを id 昇順で一覧表示してください
+```
+
+まず、使う関数を指定する文章を追加せず、新しい会話で 3 回質問しました。1 回目に返った顧客ランクは、金額が少ない順に 3、2、1 でした。生成 SQL を見ると、購入金額の順位を求めていました。
+
+```sql
+RANK() OVER (ORDER BY amount DESC) AS customer_rank
+```
+
+2 回目は NTILE(3) で下位・中位・上位に分け、3 回目は独自の CASE 式で 3 件とも「高」と判定しました。どの試行でも登録した関数は使われませんでした。
+
+続いて、同じ Agent の一般指示（instructions.text_instructions）に次の文章を追加し、質問文と対象データを変えずに 3 回試しました。
 
 ```text
 顧客ランクは必ず demo.sales.customer_rank(amount) を SELECT で呼び出す。CASE 式で推定禁止。
 ```
 
-新しい会話で「各 id と amount と顧客ランクを id 昇順で一覧表示してください」と質問すると、生成された SQL に関数呼び出しが入り、3 件とも期待したランクになりました。質問文も変更したため、指示だけの効果は切り分けていません。
+指示を加えた後は 3 回とも customer_rank を呼び出し、ID 順に Bronze、Silver、Gold が返りました。この Agent を A とし、`06-agent-comparison.py` で作成した Agent B でも同じ順序で試しました。
 
-150 万円の 1 件だけを試すと、誤った CASE 式でも Gold になります。**境界の前後を試し、生成 SQL に目的の関数があるかも確認する**と、判定基準の取り違えに気づけます。
+![生成 SQL に指定関数が含まれた回数。各条件で 3 回ずつ実行](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/aaca38bd8607faead5d02b9b859030e0bfb43a00/articles/note/2027/202701/genie-one-python/images/04-table.png)
+
+どちらの Agent でも、関数の呼び出しは登録のみで 0 回、一般指示を加えると 3 回でした。B の登録のみの 3 回目は、ランク列自体がありませんでした。2 つの Agent とも登録のみの条件から試しており、試行順の影響は切り分けていません。この回数から一般的な成功率は推定できません。
+
+追加検証より前の試行では、1,000 円以上を Gold とする CASE 式が生成されました。150 万円の行だけなら、この式でも正解に見えます。**生成された SQL に目的の関数があるか、境界の前後で答えが合うか**の両方を確認するのがおすすめです。
+
+また、Genie One から子の Genie Agent に関数を SQL で呼ぶよう依頼した試行では、子がクエリ結果を添付し、親の最初の回答に検証用の値 `Gold-X82Q` が表示されました。親のツール実行記録は `ask_genie_space` のみでした。
 
 ## MCP ツールで実行すると、親の回答には値が出なかった
 
 次に、Python 関数を Model Context Protocol（MCP）のツールとして呼び出しました。Genie One から子の Genie Agent に依頼し、子が Unity Gateway の MCP Service を通じて Unity Catalog の関数を実行する構成です。
 
-Databricks の公式資料では、Unity Catalog のエンティティを独自の MCP サーバーとして登録する構成はサポート対象外です。ここからは、同じワークスペースの UC Functions MCP エンドポイントを HTTP 接続先に設定して試した際の記録です。
+公式資料では、Unity Catalog のエンティティを独自の MCP サーバーとして登録する構成はサポート対象外です。今回の実験では、同じワークスペースの UC Functions MCP エンドポイントに、Unity Catalog 用の権限に限定した有効期間 10 分の共有 PAT（個人用アクセストークン）で接続しました。利用者別の権限で実行できるかは未検証です。
 
 [外部 MCP サーバーの登録と制限](https://docs.databricks.com/aws/en/ai-gateway/register-mcp-service)
 
-この試行では、検証用の関数が 150 万円に対して `Gold-EBB49AAF` を返すようにしました。質問に含めていない文字列を使うと、Gold というランク名だけが偶然一致した場合と区別できます。
+この試行では同名の関数を別の定義で作成し、100 万円以上なら `Gold-EBB49AAF`、それ以外の金額なら `Standard-4ZR` を返すようにしました。判定に使った金額は 150 万円です。値は固定で、質問文には含めていません。
+
+最初の会話では `ask_genie_space` が見つからず、子に依頼できませんでした。以下は新しい会話で子に依頼できたときの記録です。
 
 子には、MCP の応答から `rows[0][0]` を取り出し、取得した文字列を 1 行のクエリ結果として返すように依頼しました。実行を承認した後、子が実行した SQL は次のとおりです。
 
@@ -116,21 +145,21 @@ Databricks の公式資料では、Unity Catalog のエンティティを独自�
 SELECT 'Gold-EBB49AAF' AS customer_rank
 ```
 
-この SELECT は、すでに取得した値を表示するためのものです。子の SQL 添付を CLI から取得すると、結果は 1 行で、Gateway の単体実行と一致しました。それでも親の回答は「クエリ結果の添付が返されませんでした」でした。
+この SELECT は、すでに取得した値を表示するためのものです。子の SQL 添付を CLI から取得すると、結果は 1 行で、Gateway の単体実行と一致しました。それでも親は、クエリ結果の添付が返されなかったと回答しました。
 
 ## 親が参照したメッセージと、添付があるメッセージを比べる
 
 親が子に質問するツール `ask_genie_space` の記録と、子の会話履歴をメッセージ ID で照合しました。
 
-![承認前のメッセージに添付はなく、承認後の別メッセージに SQL とテキストの 2 件があった](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/b8ffda76cde72b57ec81696168d13f61e3514789/articles/note/2027/202701/genie-one-python/images/03-table.png)
+![承認前のメッセージに添付はなく、承認後の別メッセージに SQL とテキストの 2 件があった](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/aaca38bd8607faead5d02b9b859030e0bfb43a00/articles/note/2027/202701/genie-one-python/images/05-table.png)
 
-親が参照した ID は、添付が 0 件のメッセージと一致しました。SQL 結果とテキストの 2 件は、同じ会話にある別の ID に付いていました。
+承認後の回答には SQL 結果とテキストが 1 件ずつ付いていました。子の回答が完了した約 2 秒後、親の `ask_genie_space` は添付 0 件で完了しました。親が記録した `child_message_id` は承認前のメッセージ ID と一致しました。製品内部でこの ID が選ばれた理由までは分かりません。
 
 ## 承認後の statement_id で再質問する
 
-CLI の `genie list-conversation-messages` で子の会話を開き、承認後のメッセージから `attachments[].query.statement_id` を取り出しました。同じ親の会話で、対象のクエリだけを参照してランクを答えるよう依頼すると、最終回答に **Gold-EBB49AAF** が表示されました。
+子の会話を `databricks genie list-conversation-messages` で確認し、承認後の `attachments[].query.statement_id` を取得しました。同じ親の会話に、子の会話 ID、承認後のメッセージ ID、statement_id の 3 点を伝えて再質問すると、回答に **Gold-EBB49AAF** が表示されました。
 
-別の会話でも、環境変数 `STATEMENT_ID` にその ID を設定し、次の質問で同じ値を取得できました。
+別の会話でも、環境変数 `STATEMENT_ID` に承認後の statement_id だけを設定し、次の質問で同じ値を取得できました。
 
 ```bash
 databricks genie ask \
@@ -138,17 +167,47 @@ databricks genie ask \
   -o json
 ```
 
-このとき親が参照したのはクエリ履歴です。SQL 文に値が直接書かれていたため、履歴からも値を読めました。**最初の質問で承認後の添付が自動的に親に渡ったわけではありません。**
+親が実行したのは `get_asset_info` で、対象は `query_history.<statement_id>` でした。今回は SQL 文にも値が直接書かれており、親が結果行を読んだか、SQL 文から値を得たかは区別できません。この再質問は、親への添付の自動転送を実現する手順ではありません。
 
-この方法では戻り値が SQL の履歴に残ります。個人情報や機密情報を扱う場合に、値を SQL 文に埋め込む方法は避けてください。
+## SQL 文から答えが分からない場合はどうなるか
+
+そこで、実行するたびに値が変わる SQL を用意しました。MCP は介さず、SQL Statement Execution API で 2 回実行し、それぞれの statement_id を使って別々の新しい会話で先ほどと同じ質問をしました。
+
+```sql
+SELECT concat('Trial-', substring(uuid(), 1, 8)) AS customer_rank
+```
+
+API が返した値は、1 回目が `Trial-2b83485b`、2 回目が `Trial-42d99280` でした。Genie One は 1 回目に「正確な値は回答できない」と説明し、2 回目には値の代わりに式を返しました。どちらも `get_asset_info` で履歴を参照しましたが、実際の値は回答に含まれませんでした。
+
+この 2 回の結果からも、先ほどの Gold-EBB49AAF の一致だけでは、結果行を取得できたとは言えません。正確な戻り値を確認するには、子の SQL 添付から結果行を取得して照合します。
+
+SQL 文に値を直接書く方法は、履歴に値が残ってもよい合成データだけで試しました。機密情報や個人情報を SQL に埋め込んだり、外部ツールが返した任意の文字列を SQL に連結したりしないでください。
+
+## サンプルコードの使い方
+
+SQL 経由だけを試す場合は、末尾のリンク先にある `01-setup.sql` と `02-ask.sh` を使います。境界値の確認には `05-boundaries.sql` を使えます。対象のスキーマ名は各ファイルでそろえてください。
+
+Agent の比較には `06-agent-comparison.py` を使います。`WAREHOUSE_ID` を環境変数に設定して実行すると、検証用 Agent を 1 つ作成し、新しい会話を 6 回開始します。作成した Agent は残ります。
+
+MCP の調査用に、既存の会話を確認する補助コードも付けました。`03-check-attachment.py` は Agent と子の会話、承認前後のメッセージを指定し、SQL 添付の値を期待値と照合します。`04-query-history.sh` は、そのクエリの ID で別の会話に質問します。接続の作成やツールの承認は含みません。
+
+親の `databricks genie ask --raw` の出力では、`ask_genie_space` に対応するツール出力の metadata から、`space_id`、`conversation_id`、`child_message_id` を読み取ります。これが 03 の GENIE_AGENT_ID、CHILD_CONVERSATION_ID、PARENT_REFERENCED_MESSAGE_ID に対応します。APPROVED_MESSAGE_ID には子の履歴で確認した承認後の ID、EXPECTED_RANK には照合用の値を指定します。
+
+01・02・06 は掲載例のカタログ名を検証用に替えて実行しました。05 は同等の SQL で境界値を確認しました。03 は保存した応答データを使って照合処理を確認し、04 は過去の検証で取得した ID を指定して実行しました。
 
 ## 顧客ランクの判定に使うなら
 
-今回のように列の値を引数にして判定結果を一覧にする用途なら、まず SQL から Python 関数を呼び出す方法を選びます。Genie Agent を介した場合も、子が SQL で関数を呼び出すと、最初の質問で親の回答にランクが表示されました。
+列の値を引数にして顧客ランクを一覧にするなら、まず SQL で Python 関数を呼び出します。利用者に関数名を毎回入力してもらうのが難しければ、Genie Agent に関数を登録し、適用条件と呼び出し方を一般指示に書いておく方法があります。
+
+一般指示の有無を比較したのは、Genie Agent の会話 API を直接呼び出した場合です。関数名を省いた質問を Genie One から同じ Agent に委任した場合の挙動は未検証です。
 
 MCP 経由で子が実行を終えても親に値が出ない場合は、親が参照したメッセージ ID と、子が結果を添付したメッセージ ID を比較すると、どこまで結果が届いたかを確認できます。
 
 ## 参考資料
+
+[Databricks CLI の genie コマンド](https://docs.databricks.com/aws/en/dev-tools/cli/reference/genie-commands)
+
+[Genie Agent の MCP 接続と利用条件](https://docs.databricks.com/aws/en/genie-agents/external-tools)
 
 [Genie One](https://docs.databricks.com/aws/en/genie-one/)
 
