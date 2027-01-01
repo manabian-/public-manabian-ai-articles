@@ -2,7 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
-| 2027年1月 | Databricks | [Azure Databricks の Serverless ジョブで100万行を集計すると、DuckDB と Spark SQL で DBU はどれだけ変わる？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/serverless-duckdb-dbu/) <!-- 同じ Iceberg テーブルを3回集計し、Spark SQL を100として DuckDB の使用量と所要時間を比較しました。再現用のコードも掲載しています。 --> |
+| 2027年1月 | Databricks | [Azure Databricks の Serverless ジョブで Spark を使わないと、DBU 消費量はどう変わる？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/serverless-duckdb-dbu/) <!-- Spark API を呼ばない3本のジョブの DBU 消費量を、Spark SQL を100として比較しました。Python と DuckDB を使った再現例も掲載しています。 --> |
 | 2027年1月 | Databricks | [Databricks Genie One は事前の指示なしで Metric View から売上を予測できるか？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-forecast/) <!-- 事前の指示を登録せずに売上を予測できるか、Agent 側の実行履歴と予測区間を29会話で検証しました。 --> |
 | 2027年1月 | Databricks | [Metric View × Genie Agents × Predictive AI Functions で売上予測を検証。11日分の添付表と回答文は一致するか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/metric-genie/) <!-- 日別売上の予測で、Genie の指示と SQL 例を変え、11日分の添付表と回答文を照合しました。 --> |
 | 2027年1月 | Databricks | [Lakeflow Jobs のタスク値が最大8 MBに拡張！従来の上限を超えてデータを渡してみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/jobs-task-values-size/) <!-- 8,000,000バイトの送受信と、動的値参照で9,998文字と9,999文字を渡した結果を比べました。 --> |

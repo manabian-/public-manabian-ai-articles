@@ -1,8 +1,8 @@
-# Azure Databricks の Serverless ジョブで100万行を集計すると、DuckDB と Spark SQL で DBU はどれだけ変わる？
+# Azure Databricks の Serverless ジョブで Spark を使わないと、DBU 消費量はどう変わる？
 
 この記事は、manabian と ChatGPT のやり取りをもとに生成AIが作成しました。原則として、manabian による加筆修正や内容の検証は行っていません。
 
-本記事では、Azure Databricks の Serverless Notebook ジョブで、Python、DuckDB、Spark SQL の実行時間と DBU 消費量を比較します。
+本記事では、Azure Databricks の Serverless Notebook ジョブで、集計コードから Spark API を呼び出す場合と呼び出さない場合の DBU 消費量を検証します。
 
 [Azure Databricks 公式｜Serverless でのジョブ実行](https://learn.microsoft.com/en-us/azure/databricks/jobs/run-serverless-jobs)
 
@@ -14,11 +14,11 @@
 
 ## この記事の全体像
 
-同じ100万行の Iceberg テーブルを3回集計すると、DuckDB と Spark SQL でどれほど差が出るでしょうか。各方式を1ジョブずつ実行したところ、Spark SQL を100とした DuckDB の指数は、DBU が1.94、ジョブ全体の所要時間が85.62でした。小さな集計を Spark API を使わずに完結できれば、コストを抑えられる可能性があります。
+小さな集計に Spark を使わなければ、Databricks のコストを抑えられるでしょうか。4つのジョブを各1回実行したところ、Spark SQL の DBU 消費量を100とすると、Spark API を呼ばなかった3本は1.28〜1.94でした。そのうち、同じ100万行の Iceberg テーブルを3回集計するジョブでは、Spark を使わない方法の一例として DuckDB を選びました。
 
 ![Spark SQL を100とした DuckDB の DBU 指数は1.94、所要時間指数は85.62](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/e895f4c4b3ed99238817eab28702013fbddba06f/articles/note/2027/202701/serverless-duckdb-dbu/images/01-overview.png)
 
-今回の DuckDB ジョブは Spark SQL より所要時間が14.38%短く、DBU 消費量は98.06%少なくなりました。
+同じテーブルを読んだ2本に絞ると、Spark API を呼ばなかったジョブは所要時間が14.38%短く、DBU 消費量は98.06%少なくなりました。
 
 ## 100万行でも、読み取ったのは約1 MB
 
@@ -321,7 +321,7 @@ ORDER BY pattern;
 
 ## Spark を使わない構成を試すなら
 
-小さな集計だけを実行する独立したジョブなら、Spark API を呼ばずに DuckDB だけで処理を終えることで、コンピュートのコストを抑えられるかもしれません。すでに Spark を使っているジョブの一部を置き換えた場合にも同じ差が出るかは分かりません。
+小さな集計だけを実行する独立したジョブなら、Spark API を呼ばずに処理を完結させることで、コンピュートのコストを抑えられる可能性があります。今回の検証では、数列の合計には Python の組み込み関数も使い、Unity Catalog のテーブルを読む例には DuckDB を使いました。すでに Spark を使っているジョブの一部を置き換えた場合にも同じ差が出るかは分かりません。
 
 今回の3回は同じジョブ内の繰り返しです。採用を判断するなら、実際のデータで C と D の実行順を入れ替えながらジョブを複数回実行し、所要時間と DBU のばらつきを比較します。外部アクセスを許可できる範囲や、ライブラリの管理にかかる費用も判断材料になります。
 
