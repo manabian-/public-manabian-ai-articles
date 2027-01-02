@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Databricks Genie Agents のサブエージェント機能を検証。Genie One から親を経由したかをどう見分けるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-subagents/) <!-- 売上と返金を別々の子に任せ、親への直接質問と Genie One 経由で残る記録を比較しました。照合番号と会話時刻を使って委任の経路を調べます。 --> |
 | 2027年1月 | Databricks | [Databricks Genie Oneで月報4形式とPDFを一括生成できるか。JSONの書式指定3方式も計15回検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-monthly-reports/) <!-- 月報の原本4点と各PDFを一括依頼した結果と、JSONの書式指定を15回試して分かった注意点を紹介します。 --> |
 | 2027年1月 | Databricks | [Databricks Apps で Apache Kafka を起動し、アプリ内で3件のメッセージを送受信してみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/kafka-on-databricks-apps/) <!-- Databricks Apps 内で Kafka を起動し、3件のキー・値・オフセットを照合する方法と、外部の SDP から接続する場合の制約を紹介します。 --> |
 | 2027年1月 | Databricks | [Aiven Kafka と Databricks を接続する方法　サーバーレス SDP でメッセージを読み取る](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/aiven-kafka-sdp/) <!-- Aiven Kafka に相互 TLS で接続し、ノートブックから送った1件をサーバーレス SDP で読み取る手順を紹介します。 --> |
