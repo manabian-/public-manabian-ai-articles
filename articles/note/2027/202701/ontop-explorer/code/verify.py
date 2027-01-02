@@ -39,3 +39,11 @@ db.execute("DROP TABLE impacts")
 db.execute(ddl[ddl.index("CREATE TABLE impacts"):].replace(" USING DELTA", ""))
 check(sql, [("W1",), ("W2",), ("W4",)])
 check("SELECT DISTINCT wo FROM impacts WHERE ecn='C1'", [("W1",), ("W2",), ("W4",)])
+
+# Deliberately incomplete policy. The sample CASE is not fail-closed.
+db.execute("UPDATE policies SET required_role = NULL")
+db.execute("DROP TABLE decisions")
+db.execute(ddl[ddl.index("CREATE TABLE decisions"):ddl.index("CREATE TABLE plm")]
+           .replace(" USING DELTA", ""))
+check("SELECT eid, decision, reason FROM decisions WHERE eid='E104'",
+      [("E104", "CLEAR", "director required")])
