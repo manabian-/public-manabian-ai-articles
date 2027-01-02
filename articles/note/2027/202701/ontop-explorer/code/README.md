@@ -75,4 +75,4 @@ python -m pip install duckdb==2.0.1
 python verify.py
 ```
 
-[verify.py](verify.py) は setup.sql の Delta 指定を外し、[保存した生成 SQL](c1-generated.sql) の引用符を DuckDB に合わせてメモリ内で実行します。最後に結合済みの impacts に C3、P1、S4、W4 を直接追加します。部品で再結合する生成 SQL では W4 も対象になり、C1 の行だけを絞る SQL では W1 と W2 のままです。元の3テーブルから impacts を再作成する場合とは条件が異なります。この実験は SQL の挙動だけを対象にしています。
+[verify.py](verify.py) は setup.sql の Delta 指定を外し、[保存した生成 SQL](c1-generated.sql) の引用符を DuckDB に合わせてメモリ内で実行します。次に結合済みの impacts に C3、P1、S4、W4 を直接追加します。部品で再結合する生成 SQL では W4 も対象になり、C1 の行だけを絞る SQL では W1 と W2 のままです。最後に元の3テーブルにも同じ関係を加え、メモリ内の impacts を再作成すると、どちらの SQL も W1、W2、W4 を返します。この実験は SQL の挙動だけを対象にしています。

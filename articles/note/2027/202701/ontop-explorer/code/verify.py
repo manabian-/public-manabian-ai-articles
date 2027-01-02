@@ -30,3 +30,12 @@ check("SELECT eid, decision, reason FROM decisions",
 db.execute("INSERT INTO impacts VALUES ('A','C3','P1','S4','W4')")
 check(sql, [("W1",), ("W2",), ("W4",)])
 check("SELECT DISTINCT wo FROM impacts WHERE ecn='C1'", [("W1",), ("W2",)])
+
+# Control: add the same facts to the sources and rebuild the snapshot.
+db.execute("INSERT INTO plm VALUES ('A','C3','P1')")
+db.execute("INSERT INTO erp VALUES ('A','P1','S4')")
+db.execute("INSERT INTO mes VALUES ('A','S4','W4')")
+db.execute("DROP TABLE impacts")
+db.execute(ddl[ddl.index("CREATE TABLE impacts"):].replace(" USING DELTA", ""))
+check(sql, [("W1",), ("W2",), ("W4",)])
+check("SELECT DISTINCT wo FROM impacts WHERE ecn='C1'", [("W1",), ("W2",), ("W4",)])
