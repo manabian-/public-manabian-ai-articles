@@ -1,0 +1,3 @@
+/monthly-data-test
+Skillに記載されたversionを必ず含め、month,itemsと合わせて3キーのみ返す。itemsはid（番号の整数）、department（部門）、yen（整数、空欄はnull）。入力順と負数、0、同名部門を維持。
+JSONオブジェクトだけを直接返す。Markdownや説明なし。検索、SQL、コード実行、ファイル作成は禁止。

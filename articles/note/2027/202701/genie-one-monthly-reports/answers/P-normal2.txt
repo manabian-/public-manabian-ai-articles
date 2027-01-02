@@ -1,0 +1,3 @@
+```json
+{"month":"2026-04","items":[{"id":1,"department":"東京","yen":120000},{"id":2,"department":"大阪","yen":85000},{"id":3,"department":"札幌","yen":-5000},{"id":4,"department":"福岡","yen":0}]}
+```

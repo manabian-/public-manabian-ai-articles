@@ -1,0 +1,3 @@
+/monthly-data-test
+合成CSVをSkillの指定形式で返す。
+JSONオブジェクトだけを直接返す。Markdownや説明なし。検索、SQL、コード実行、ファイル作成は禁止。

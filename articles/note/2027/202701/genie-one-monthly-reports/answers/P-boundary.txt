@@ -1,0 +1,16 @@
+```json
+{
+  "month": "2026-05",
+  "items": [
+    {"id": 1, "department": "東京", "yen": 120000},
+    {"id": 2, "department": "大阪", "yen": 85000},
+    {"id": 3, "department": "札幌", "yen": -5000},
+    {"id": 4, "department": "福岡", "yen": 0},
+    {"id": 5, "department": "東京", "yen": null},
+    {"id": 6, "department": "京都", "yen": 3210},
+    {"id": 7, "department": "仙台", "yen": -3210},
+    {"id": 8, "department": "長野", "yen": 1},
+    {"id": 9, "department": "神戸", "yen": -1}
+  ]
+}
+```

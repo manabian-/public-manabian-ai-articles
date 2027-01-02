@@ -1,0 +1,11 @@
+```json
+{
+  "month": "2026-04",
+  "rows": [
+    {"number": 1, "department": "東京", "sales": 120000},
+    {"number": 2, "department": "大阪", "sales": 85000},
+    {"number": 3, "department": "札幌", "sales": -5000},
+    {"number": 4, "department": "福岡", "sales": 0}
+  ]
+}
+```
