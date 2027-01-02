@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Azure Databricks の FILE 型を試す。Delta の FILE EXTERNAL と BLOB で 8 バイトのファイルを読み書きする](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/azure-file-basics/) <!-- 同じ8バイトのファイルを読み書きし、FILE EXTERNAL と BLOB でサイズの値がどう変わるか、Iceberg でも列を作れるかを確認しました。 --> |
 | 2027年1月 | Databricks | [Databricks SQL のメトリックビューで同名列を追加・置換すると、売上合計はどう変わるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/metric-view-shadowing/) <!-- 売上合計600が2997に変わった投影と、同名列があっても600を維持できた集計式を比較しました。 --> |
 | 2027年1月 | Databricks | [Databricks SQL の truncate で負数を切り捨てるとどうなるか　round・floor との値と型の違い](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/truncate-negative-scale/) <!-- 負の金額を小数第2位まで残す場合と、百の位まで残す場合で、値と戻り型を比べました。 --> |
 | 2027年1月 | Databricks | [Databricks SQL の counter_diff はリセット行と欠測直後に何を返すか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/counter-diff-reset/) <!-- 累積値が15から2に下がったときと、欠測の次に7が届いたときの増分を比べました。 --> |
