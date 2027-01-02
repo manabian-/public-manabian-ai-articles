@@ -2,6 +2,13 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Databricks SQL のメトリックビューで同名列を追加・置換すると、売上合計はどう変わるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/metric-view-shadowing/) <!-- 売上合計600が2997に変わった投影と、同名列があっても600を維持できた集計式を比較しました。 --> |
+| 2027年1月 | Databricks | [Databricks SQL の truncate で負数を切り捨てるとどうなるか　round・floor との値と型の違い](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/truncate-negative-scale/) <!-- 負の金額を小数第2位まで残す場合と、百の位まで残す場合で、値と戻り型を比べました。 --> |
+| 2027年1月 | Databricks | [Databricks SQL の counter_diff はリセット行と欠測直後に何を返すか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/counter-diff-reset/) <!-- 累積値が15から2に下がったときと、欠測の次に7が届いたときの増分を比べました。 --> |
+| 2027年1月 | Databricks | [Databricks SQL の try_element_at は添字 0 でも NULL を返すのか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/try-element-at-zero/) <!-- 通常の配列、空配列、NULLの配列で、値、NULL、例外を96通り比較しました。 --> |
+| 2027年1月 | Databricks | [Unity Catalog のテーブル一覧を REST API と Python SDK で取得すると、max_results=2 で何件返るか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/uc-tables-pagination/) <!-- 5表のうち最初の2表しか取得できない例で、RESTの終了条件とSDKの反復を確認しました。 --> |
+| 2027年1月 | Databricks | [Databricks で大文字と小文字だけが違う2列を Delta テーブルに保存できるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/delta-duplicate-columns/) <!-- 列名の参照と保存で異なるエラーを区別し、2つの値を残したまま列を改名しました。 --> |
+| 2027年1月 | Databricks | [Databricks SQL の QUALIFY で最新1行を選ぶとき、更新時刻が同じならどの行が残るか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/qualify-latest-row/) <!-- 同時刻の更新が2件あるときと古い更新が遅れて届いたときに、どの行が残るかを比べました。 --> |
 | 2027年1月 | Databricks | [Databricks Genie One から Python 関数を実行する方法と、生成 SQL の確認ポイント](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-python/) <!-- 顧客ランクの判定に指定の Python 関数が使われたか、生成 SQL で確認しました。Genie Agent の一般指示の有無による違いと、MCP 経由の戻り値が親の回答に届かなかった例も紹介します。 --> |
 | 2027年1月 | Databricks | [Codex Cloud から Databricks の Genie Code CLI を呼び出し、OAuth 認証で SQL 文を取得する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/codex-genie-code-oauth/) <!-- PAT でユーザー情報を取得できても Genie Code CLI が認証を拒否した理由と、OAuth ログイン後に Codex Cloud で SQL 文を受け取るまでの手順を紹介します。 --> |
 | 2027年1月 | Databricks | [【連載 1/6】Databricks Free Edition で試す Agent Bricks CLI｜モデルを替えると時刻取得ツールは動くか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/agent-bricks-01-model/) <!-- Free Edition でテンプレートを動かすとき、モデルと接続先の両方を変える必要があるのでしょうか。今回の環境では、AI Gateway を使い続けても、モデル名を変更すると時刻取得ツールを呼び出せました。 --> |
