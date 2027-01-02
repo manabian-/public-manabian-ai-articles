@@ -1,0 +1,7 @@
+runtime/
+*.jar
+*.zip
+.env
+__pycache__/
+.venv/
+node_modules/

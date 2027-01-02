@@ -1,0 +1,12 @@
+[PrefixDeclaration]
+:       https://example.org/graph/
+
+[MappingDeclaration] @collection [[
+mappingId decision
+target :expense/{eid} :identifier {eid} ; :submittedBy {employee} ; :governedBy :policy/{policy} ; :decision {decision} ; :reason {reason} .
+source SELECT eid, employee, policy, decision, reason FROM decisions WHERE team = 'A'
+
+mappingId impact
+target :change/{ecn} :changes :part/{part} . :part/{part} :usedIn :assembly/{assembly} . :assembly/{assembly} :scheduledFor :order/{wo} . :order/{wo} :identifier {wo} .
+source SELECT ecn, part, assembly, wo FROM impacts WHERE team = 'A'
+]]

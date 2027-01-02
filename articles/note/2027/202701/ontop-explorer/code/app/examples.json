@@ -1,0 +1,6 @@
+[
+  "PREFIX : <https://example.org/graph/>\n\nSELECT ?s ?p ?o WHERE {\n  ?s ?p ?o .\n  FILTER (\n    ?p = :changes ||\n    ?p = :usedIn ||\n    ?p = :scheduledFor\n  )\n}\nLIMIT 100",
+  "PREFIX : <https://example.org/graph/>\n\nSELECT ?s ?p ?o WHERE {\n  ?s ?p ?o .\n}\nLIMIT 100",
+  "PREFIX : <https://example.org/graph/>\n\nSELECT ?id ?who ?decision ?why WHERE {\n  ?e :identifier ?id ;\n     :submittedBy ?who ;\n     :decision ?decision ;\n     :reason ?why .\n}\nORDER BY ?id",
+  "PREFIX : <https://example.org/graph/>\n\nSELECT DISTINCT ?order WHERE {\n  <https://example.org/graph/change/C1>\n    :changes ?part .\n  ?part :usedIn ?assembly .\n  ?assembly :scheduledFor ?w .\n  ?w :identifier ?order .\n}"
+]
