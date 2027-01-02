@@ -2,7 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
-| 2027年1月 | Databricks | [Databricks の Pages に書いた部品表を Genie One で集計すると、同じ質問に12個と13個の答えが返った](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-pages-bom/) <!-- 直下と2段先に同じ部品を置き、集計範囲の指定で回答がどう変わるかを検証。Python と照合しても見落とす記載漏れも確認しました。 --> |
+| 2027年1月 | Databricks | [Databricks の Genie One で部品表を集計。12個と13個の差はどこから？](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-pages-bom/) <!-- 同じ部品を製品に直接1個、中間部品に12個使う例で、Genie One が合計欄にどの数を足したかを4件の回答から確認しました。 --> |
 | 2027年1月 | Databricks | [Databricks Genie Agents のサブエージェント機能を検証。Genie One から親を経由したかをどう見分けるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-subagents/) <!-- 売上と返金を別々の子に任せ、親への直接質問と Genie One 経由で残る記録を比較しました。照合番号と会話時刻を使って委任の経路を調べます。 --> |
 | 2027年1月 | Databricks | [Databricks Genie Oneで月報4形式とPDFを一括生成できるか。JSONの書式指定3方式も計15回検証](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/genie-one-monthly-reports/) <!-- 月報の原本4点と各PDFを一括依頼した結果と、JSONの書式指定を15回試して分かった注意点を紹介します。 --> |
 | 2027年1月 | Databricks | [Databricks Apps で Apache Kafka を起動し、アプリ内で3件のメッセージを送受信してみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/kafka-on-databricks-apps/) <!-- Databricks Apps 内で Kafka を起動し、3件のキー・値・オフセットを照合する方法と、外部の SDP から接続する場合の制約を紹介します。 --> |
