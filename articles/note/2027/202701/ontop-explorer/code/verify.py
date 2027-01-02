@@ -1,0 +1,32 @@
+"""Replay the small fixture in memory. No Databricks credentials required."""
+from pathlib import Path
+import duckdb
+
+root = Path(__file__).parent
+db = duckdb.connect(":memory:")
+ddl = (root / "setup.sql").read_text()
+db.execute(ddl[ddl.index("CREATE TABLE expenses"):].replace(" USING DELTA", ""))
+sql = (root / "c1-generated.sql").read_text().replace("`", '"')
+
+
+def check(statement, expected):
+    rows = sorted(db.execute(statement).fetchall())
+    print(rows)
+    if rows != sorted(expected):
+        raise ValueError(f"Expected {expected}")
+
+
+check(sql, [("W1",), ("W2",)])
+check(sql.replace("'C1'", "'C2'"), [("W3",)])
+check(sql.replace("'C1'", "'C999'"), [])
+check("SELECT part, assembly, wo FROM impacts WHERE ecn='C1'",
+      [("P1", "S1", "W1"), ("P2", "S1", "W1"), ("P2", "S2", "W2")])
+check("SELECT eid, decision, reason FROM decisions",
+      [("E104", "HOLD", "director required"), ("E105", "CLEAR", "at or below limit"),
+       ("E106", "CLEAR", "director signed"), ("E107", "HOLD", "director required"),
+       ("E108", "REVIEW", "missing or invalid input")])
+
+# Deliberately modify only the joined snapshot, not the original inputs.
+db.execute("INSERT INTO impacts VALUES ('A','C3','P1','S4','W4')")
+check(sql, [("W1",), ("W2",), ("W4",)])
+check("SELECT DISTINCT wo FROM impacts WHERE ecn='C1'", [("W1",), ("W2",)])

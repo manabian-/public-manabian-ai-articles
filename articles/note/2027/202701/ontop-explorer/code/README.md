@@ -65,3 +65,14 @@ databricks apps deploy "$APP_NAME" --source-code-path "$DEST"
 - 「経費の判定と理由」は5行です。全トリプルは38行です。判定は setup.sql の CASE 式で計算します。
 
 例は [examples.json](app/examples.json)、列と関係の対応は [graph.obda](app/graph.obda) にあります。関係はチーム A の静的なスナップショットで、未結合の行は含まれません。SPARQL の入力は限定された SELECT、最大6パターン、出力は最大100行です。大量データの完全性やアクセス制御の保証には使わないでください。試用後は専用のアプリを停止し、不要な権限や作成物を見直してください。
+
+## 任意の追加実験
+
+Databricks への接続なしで試す場合は、code ディレクトリで別の仮想環境を用意し、次を実行します。
+
+```bash
+python -m pip install duckdb==2.0.1
+python verify.py
+```
+
+[verify.py](verify.py) は setup.sql の Delta 指定を外し、[保存した生成 SQL](c1-generated.sql) の引用符を DuckDB に合わせてメモリ内で実行します。最後に結合済みの impacts に C3、P1、S4、W4 を直接追加します。部品で再結合する生成 SQL では W4 も対象になり、C1 の行だけを絞る SQL では W1 と W2 のままです。元の3テーブルから impacts を再作成する場合とは条件が異なります。この実験は SQL の挙動だけを対象にしています。
