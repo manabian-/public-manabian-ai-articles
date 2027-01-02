@@ -18,12 +18,12 @@ SELECT 'v3.2' AS policy, 'hotel' AS category, 500.00 AS threshold, 'director' AS
 CREATE TABLE decisions USING DELTA AS
 SELECT e.*, p.threshold, p.required_role,
     CASE
-        WHEN p.threshold IS NULL OR amount IS NULL OR amount < 0 THEN 'REVIEW'
+        WHEN p.threshold IS NULL OR NULLIF(TRIM(p.required_role), '') IS NULL OR amount IS NULL OR amount < 0 THEN 'REVIEW'
         WHEN amount > threshold AND COALESCE(signer,'') <> required_role THEN 'HOLD'
         ELSE 'CLEAR'
     END AS decision,
     CASE
-        WHEN p.threshold IS NULL OR amount IS NULL OR amount < 0 THEN 'missing or invalid input'
+        WHEN p.threshold IS NULL OR NULLIF(TRIM(p.required_role), '') IS NULL OR amount IS NULL OR amount < 0 THEN 'missing or invalid input'
         WHEN amount <= threshold THEN 'at or below limit'
         WHEN signer = required_role THEN 'director signed'
         ELSE 'director required'

@@ -177,11 +177,40 @@ SQL のみでも、接続やメタデータの取得でウェアハウスにア�
 
 この判定は Delta テーブル decisions を作るときに SQL の CASE 式で計算しました。Ontop は保存済みの判定を検索します。たとえば上限額だけを変えるなら、policies の threshold を更新し、decisions を再作成します。
 
-### 規程の必須項目が欠けた場合
+### 規程で承認者の役職が未設定だったら
 
-このサンプルの判定をそのまま承認業務に使うのは危険です。DuckDB で規程の承認者の役職（required_role）だけを NULL にして decisions を作り直すと、620ドルの E104 は CLEAR なのに理由は director required になりました。必要な役職との不一致を調べる比較が、NULL を含むと真にならないためです。
+ここで、申請の承認者（signer）が未入力の場合と、規程側で必要な役職（required_role）が未設定の場合を分けて考えます。上限を超えた申請では、前者は「必要な承認がまだない」、後者は「誰の承認が必要かを判断できない」という違いがあります。
 
-実務に応用するなら、判定と理由の両方の CASE 式で、必要な役職が未設定の規程を先に検出し、要確認として扱う方法があります。公開コードでは現象を再現できるよう、元の判定式を残しています。
+初版の SQL では、620ドルを申請した E104 に対して、規程の役職だけを NULL にすると、判定が CLEAR なのに理由は director required になりました。Databricks SQL でもこの不整合を再現できました。
+
+原因は、SQL で値と NULL を比較したときの動きです。`'manager' <> NULL` も `'manager' = NULL` も真になりません。判定用の CASE は HOLD の条件を通らずに CLEAR を返し、理由用の CASE は承認済みの条件を通らずに director required を返していました。
+
+そこで、両方の CASE の先頭に同じチェックを入れました。次は判定用の抜粋です。
+
+```sql
+CASE
+    WHEN p.threshold IS NULL
+      OR NULLIF(TRIM(p.required_role), '') IS NULL
+      OR amount IS NULL OR amount < 0 THEN 'REVIEW'
+    WHEN amount > threshold AND COALESCE(signer,'') <> required_role THEN 'HOLD'
+    ELSE 'CLEAR'
+END AS decision
+```
+
+理由用の CASE では先頭の条件に該当すると missing or invalid input を返します。TRIM と NULLIF を使い、空文字や半角スペースだけの値も未設定として扱いました。このサンプルでは規程の有効性を金額より先に確認するため、500ドルちょうどの E105 も役職が未設定なら REVIEW です。
+
+### Databricks SQL で新旧の判定を比較する
+
+規程の Delta テーブルはそのままにして、クエリ内でだけ required_role を NULL に置き換えました。上のスクリーンショットは通常の規程での表示です。次の比較表は、役職が未設定の規程を使った SQL の実行結果から作成しました。
+
+![規程の required_role が NULL の場合、旧式では4件が CLEAR、新式では5件とも REVIEW](https://raw.githubusercontent.com/manabian-/public-manabian-ai-articles/04997dc2a1ee151ec7abf29038138551fe3dc98b/articles/note/2027/202701/ontop-explorer/images/08-table.png)
+同じ5件の申請を使い、役職が NULL のときの判定と理由を比較しました。
+
+空文字と半角スペース3個の場合も、修正後はそれぞれ5件すべてが REVIEW になりました。一方、通常の規程では、申請の承認者だけが未入力の E107 は引き続き HOLD です。4条件で新旧の判定と理由を計40行、申請ごとの期待値と照合しました。
+
+最後に、通常の規程で Ontop Explorer が参照する decisions を再計算しました。Delta のバージョン 0 と 1 を双方向に EXCEPT ALL で比較すると、全列で重複を含めても差分は両方向とも0件でした。入力の expenses と policies はいずれもバージョン 0 のままです。
+
+decisions に保存されるのは計算済みの行です。次に規程を変更したときも修正版の SQL で再計算してください。公開コードには、データを変更せずに NULL 条件を試せる code/check-null-role.sql と、チーム A 専用の結果テーブルを全件更新する code/refresh-decisions.sql を分けて置きました。後者は decisions 全体を上書きするため、他チームの行や独自データがある環境では実行しないでください。
 
 ## 自分の環境で試すときの注意点
 

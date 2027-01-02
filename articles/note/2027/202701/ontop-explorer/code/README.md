@@ -77,4 +77,12 @@ python verify.py
 
 [verify.py](verify.py) は setup.sql の Delta 指定を外し、[保存した生成 SQL](c1-generated.sql) の引用符を DuckDB に合わせてメモリ内で実行します。次に結合済みの impacts に C3、P1、S4、W4 を直接追加します。部品で再結合する生成 SQL では W4 も対象になり、C1 の行だけを絞る SQL では W1 と W2 のままです。最後に元の3テーブルにも同じ関係を加え、メモリ内の impacts を再作成すると、どちらの SQL も W1、W2、W4 を返します。この実験は SQL の挙動だけを対象にしています。
 
-さらに verify.py の最後ではメモリ内の規程の required_role を NULL にして decisions を再作成します。E104 は CLEAR と director required の不整合になります。元の画面を再現するため setup.sql にはこの制約を残しています。実運用では規程の必須項目を検証し、判定と理由の両方で欠損時の処理を定義してください。
+## 承認規程の回帰試験と既存環境の更新
+
+規程側の required_role が NULL、空文字、半角スペースのみの場合は、金額にかかわらず REVIEW と missing or invalid input を返します。通常規程で申請側の signer が NULL かつ上限超過なら HOLD です。判定用と理由用の CASE の先頭で同じ条件を確認します。
+
+1. 新規環境では setup.sql に修正が含まれます。既存環境で setup.sql を再実行する必要はありません。
+2. [check-null-role.sql](check-null-role.sql) は Databricks SQL 用の読み取り専用試験です。クエリ内で役職だけを NULL にし、同じ申請の旧式（before）と修正式（after）を比較します。旧式では E104、E106、E107 が CLEAR と director required、E105 が CLEAR と at or below limit、E108 は REVIEW です。修正式は5件とも REVIEW と missing or invalid input です。
+3. 上記 SQL の CAST(NULL AS STRING) を required_role、空文字、半角スペース3個の文字列に差し替えると、ほかの3条件を試せます。通常規程では E104 と E107 が HOLD、E105 と E106 が CLEAR、E108 が REVIEW。空文字と半角スペースだけの場合は修正後5件すべて REVIEW です。ローカルの verify.py でも修正後の各条件を確認できます。
+4. [refresh-decisions.sql](refresh-decisions.sql) は既存のサンプル専用です。**decisions 全体をチーム A の計算結果で上書きします。** 他チームの行や独自データがある環境では実行しないでください。カタログを変更した場合は両ファイルの参照先も変更します。単独で更新できる時間帯に、入力・出力の Delta バージョン、規程キーの一意性、入力と出力の件数、更新候補の全列を確認してから実行します。想定外の差がある場合は中止してください。
+5. 更新後は保存結果と期待値を照合します。通常データのまま移行する場合は更新前のバージョンと全列を双方向に EXCEPT ALL で比較し、いずれも0行であることを確認します。規程の変更時には新たな期待値を用意し、修正版で再計算します。
