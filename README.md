@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Protégé Desktop | [Protégé 入門｜ノートPCを1台登録し、OWL の推論で商品として検索する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/protege-owl-basics/) <!-- ノートPCを登録し、商品として検索できる理由を32手順の画面と5条件の比較で確認します。 --> |
 | 2027年1月 | Databricks | [Amazon Neptune の事例に着想を得て、Databricks Apps と Ontop で設計変更の影響をたどってみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/ontop-explorer/) <!-- 設計変更から作業指示に至る3経路を、SPARQL と生成 SQL、実際のグラフで確認しました。 --> |
 | 2027年1月 | Databricks | [Azure Databricks の FILE 型を試す。Delta の FILE EXTERNAL と BLOB で 8 バイトのファイルを読み書きする](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/azure-file-basics/) <!-- 同じ8バイトのファイルを読み書きし、FILE EXTERNAL と BLOB でサイズの値がどう変わるか、Iceberg でも列を作れるかを確認しました。 --> |
 | 2027年1月 | Databricks | [Databricks SQL のメトリックビューで同名列を追加・置換すると、売上合計はどう変わるか](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/metric-view-shadowing/) <!-- 売上合計600が2997に変わった投影と、同名列があっても600を維持できた集計式を比較しました。 --> |

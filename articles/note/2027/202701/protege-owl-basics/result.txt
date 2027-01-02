@@ -1,0 +1,5 @@
+CASE original explicit=false direct=false all=true
+CASE removed explicit=false direct=false all=false
+CASE restored explicit=false direct=false all=true
+CASE explicit explicit=true direct=false all=true
+CASE only-product explicit=true direct=true all=true
