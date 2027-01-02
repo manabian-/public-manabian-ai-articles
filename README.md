@@ -2,6 +2,7 @@
 
 | 投稿年月 | ソフトウェア | 記事名 |
 | --- | --- | --- |
+| 2027年1月 | Databricks | [Databricks Apps で Apache Kafka を起動し、アプリ内で3件のメッセージを送受信してみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/kafka-on-databricks-apps/) <!-- Databricks Apps 内で Kafka を起動し、3件のキー・値・オフセットを照合する方法と、外部の SDP から接続する場合の制約を紹介します。 --> |
 | 2027年1月 | Databricks | [Aiven Kafka と Databricks を接続する方法　サーバーレス SDP でメッセージを読み取る](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/aiven-kafka-sdp/) <!-- Aiven Kafka に相互 TLS で接続し、ノートブックから送った1件をサーバーレス SDP で読み取る手順を紹介します。 --> |
 | 2027年1月 | Protégé Desktop | [Protégé 入門｜ノートPCを1台登録し、OWL の推論で商品として検索する](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/protege-owl-basics/) <!-- ノートPCを登録し、商品として検索できる理由を32手順の画面と5条件の比較で確認します。 --> |
 | 2027年1月 | Databricks | [Amazon Neptune の事例に着想を得て、Databricks Apps と Ontop で設計変更の影響をたどってみた](https://manabian-.github.io/public-manabian-ai-articles/articles/note/2027/202701/ontop-explorer/) <!-- 設計変更から作業指示に至る3経路を、SPARQL と生成 SQL、実際のグラフで確認しました。 --> |
